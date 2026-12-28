@@ -7,7 +7,7 @@ ask(){ read -rp "$1 [Y/n] " reply; [[ $reply != [nN]* ]]; }
 pkg(){ sudo apt-get install -y --no-install-recommends "$@"; }
 mkdir -p "$HOME/Games" "$HOME/.config/visute"
 donefile=$HOME/.config/visute/ready
-if [[ ! -e $donefile || $1 == repair ]]; then
+if [[ ! -e $donefile || $1 == repair || -e $HOME/.config/visute/repair ]]; then
   nmcli device status
   until curl -fsS --max-time 12 https://github.com/robots.txt >/dev/null; do
     echo "Connect Ethernet or configure Wi-Fi. Set your wireless country first if required."
@@ -27,13 +27,17 @@ if [[ ! -e $donefile || $1 == repair ]]; then
   fi
   sudo apt-get update
   pkg xserver-xorg xinit xauth openbox python3-tk python3-aiohttp python3-evdev python3-qrcode python3-pil.imagetk retroarch libgl1-mesa-dri dbus-x11 fonts-dejavu-core x11-xserver-utils dnsmasq-base polkitd alsa-utils
+  choice=$HOME/.config/visute/selection
+  rm -f "$choice"
+  startx /usr/bin/python3 /opt/visute/ui.py -- :0 vt1
+  [[ -f "$choice" ]] || exit 0
   for row in 'mgba GBA' 'gambatte Game_Boy_Color' 'nestopia NES' 'bsnes-mercury-performance SNES' 'genesisplusgx Mega_Drive' 'mupen64plus-next Nintendo_64'; do
     read -r core label <<< "$row"
-    if ask "Add $label ($core)?"; then
+    if grep -Fxq "$core" "$choice"; then
       pkg "libretro-$core" || echo "Core unavailable for this system. Skipping."
     fi
   done
-  if [[ $(dpkg --print-architecture) == arm64 ]] && ask "Add PSP via PPSSPP from Flathub? Large download."; then
+  if [[ $(dpkg --print-architecture) == arm64 ]] && grep -Fxq psp "$choice"; then
     (pkg flatpak && flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub org.ppsspp.PPSSPP) || echo "PSP setup failed. Retry via repair."
   fi
   echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-visute.rules
@@ -44,5 +48,10 @@ if [[ ! -e $donefile || $1 == repair ]]; then
   sudo udevadm settle
   if ask "Enable automatic local login on boot? Anyone with physical access can use your account."; then sudo raspi-config nonint do_boot_behaviour B2; fi
   touch "$donefile"
+  rm -f "$HOME/.config/visute/repair"
 fi
-exec startx /bin/bash /opt/visute/session.sh -- :0 vt1
+startx /bin/bash /opt/visute/session.sh -- :0 vt1
+if [[ -e $HOME/.config/visute/repair ]]; then
+  rm -f "$HOME/.config/visute/repair"
+  exec bash /opt/visute/setup.sh repair
+fi

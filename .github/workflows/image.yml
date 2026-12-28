@@ -13,6 +13,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Check TV UI, gamepad and receiver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth python3-tk python3-pil.imagetk python3-aiohttp
+          xvfb-run -a -s "-screen 0 1280x720x24" /usr/bin/python3 test_ui.py
+          /usr/bin/python3 test_receiver.py
+          node test_browser.cjs
       - run: |
           bash build.sh arm64
           mv SHA256SUMS hashes64

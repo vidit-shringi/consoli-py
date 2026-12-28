@@ -1,0 +1,31 @@
+"""Exercise Tk rendering and keyboard control without physical hardware."""
+import os,tempfile,sys
+from pathlib import Path
+from unittest.mock import Mock
+with tempfile.TemporaryDirectory() as d:
+    os.environ['HOME']=d
+    import ui
+    import tkinter as tk
+    root=tk.Tk()
+    def fail(*exc):raise exc[1]
+    root.report_callback_exception=fail
+    wizard=ui.Wizard(root)
+    root.update()
+    for key in ['return','return','space','space','right','down','down','up','return','return']:
+        wizard.key(key)
+    assert 'mgba' in (ui.CONF/'selection').read_text()
+    root=tk.Tk()
+    root.report_callback_exception=fail
+    api=Mock(status='Ready',games=Path(d),formats={'gba':1},played=True)
+    api.refresh_needed.is_set.return_value=False
+    launcher=ui.Launcher(root,api)
+    root.update()
+    assert len(launcher.refs)==1
+    for i in range(19):(Path(d)/f'Example {i}.gba').touch()
+    launcher.refresh()
+    for k in ['right','h','f','return','f','tab','left','up','tab','tab','escape']:
+        launcher.key(k);root.update()
+    assert len(launcher.favs)==1
+    api.launch.assert_called_once()
+    root.destroy()
+    print('Wizard and launcher passed')

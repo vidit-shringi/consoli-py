@@ -90,6 +90,8 @@ def addresses():
     data=json.loads(sp.check_output(['ip','-j','-4','addr']))
     return [a['local'] for i in data for a in i['addr_info'] if a['scope']=='global' and ipaddress.ip_address(a['local']).is_private]
 def launch(p):
+    global played
+    played=False
     core=formats[p.suffix[1:].lower()]
     if core=='psp':
         cmd=['flatpak','run','--filesystem='+str(games)+':ro','org.ppsspp.PPSSPP',str(p)]
@@ -100,21 +102,16 @@ def launch(p):
         cfg.write_text('input_joypad_driver = "udev"\ninput_player1_joypad_index = "0"\n'+''.join(f'input_player1_{b}_btn = "{i}"\n' for i,b in enumerate('b a y x l r select start'.split()))+''.join(f'input_player1_{b}_axis = "{a}"\n' for b,a in zip('left right up down'.split(),['-0','+0','-1','+1'])))
         cmd=['retroarch','-f','--appendconfig',str(cfg),'-L',str(lib),str(p)]
     root.withdraw()
-    try: sp.run(cmd,check=True)
+    try: sp.run(cmd,check=True);played=True
     except (OSError,sp.CalledProcessError) as e: messagebox.showerror('Launch failed',str(e))
     finally: root.deiconify();root.focus_force()
 bg='#090e1c';fg='#f2f6ff';lime='#bdff51';panel='#192339'
 def label(parent,s,size,color=fg):
     return tk.Label(parent,text=s,font=('DejaVu Sans',size,'bold'),bg=bg,fg=color)
-def action(parent,s,fn):
-    b=tk.Button(parent,text=s,command=fn,font=('DejaVu Sans',12,'bold'),bg=panel,fg=fg,activebackground=lime,activeforeground=bg,relief='flat',padx=14,pady=10)
-    b.bind('<Return>',lambda e:b.invoke())
-    b.pack(side='left',padx=4)
-    return b
 def qr(url,title):
     w=tk.Toplevel(root,bg=bg)
     w.title(title)
-    img=ImageTk.PhotoImage(qrcode.make(url,box_size=6).get_image())
+    img=ImageTk.PhotoImage(qrcode.make(url,box_size=max(2,min(7,root.winfo_screenheight()//70))).get_image())
     lab=tk.Label(w,image=img);lab.image=img;lab.pack(padx=24,pady=12)
     label(w,title,13).pack(pady=8)
     w.bind('<Escape>',lambda e:w.destroy());w.focus_force();w.grab_set()
@@ -137,13 +134,6 @@ def hotspot():
         sp.run(['nmcli','device','wifi','hotspot','con-name',name,'ssid',name,'password',pw],check=True)
         qr(f'WIFI:T:WPA;S:{name};P:{pw};;',name+'   /   '+pw+'   •   Then choose Phone')
     except sp.CalledProcessError: messagebox.showerror('Wi-Fi','Check wireless country, NetworkManager permissions and AP support.')
-def refresh():
-    global files
-    files=sorted(p for p in games.iterdir() if p.suffix[1:].lower() in formats and p.is_file())
-    box.delete(0,'end')
-    for p in files: box.insert('end','  ▶    '+p.stem+'     /     '+p.suffix[1:].upper())
-    if not files: box.insert('end','  +    Import a game to start')
-    box.selection_set(0);box.focus_set()
 def import_game():
     import shutil
     f=filedialog.askopenfilename(title='Choose an unpacked game from local storage or USB')
@@ -154,22 +144,12 @@ def import_game():
     if dest.exists(): return messagebox.showinfo('Already imported',p.name)
     try: shutil.copyfile(p,dest);refresh()
     except OSError as e: dest.unlink(missing_ok=True);messagebox.showerror('Import failed',str(e))
-def start():
-    if not files: import_game()
-    elif box.curselection(): launch(files[box.curselection()[0]])
-def tick():
-    if refresh_needed.is_set(): refresh_needed.clear();refresh()
-    line.config(text=status);root.after(1000,tick)
+def refresh():
+    dashboard.refresh()
 if __name__=='__main__':
+    from ui import Launcher
+    import sys
     threading.Thread(target=listen,daemon=True).start()
-    root=tk.Tk();root.configure(bg=bg);root.attributes('-fullscreen',True)
-    label(root,'◢  V I S U T E    /    GAMING CONSOLE',16,lime).pack(anchor='w',padx=32,pady=24)
-    line=label(root,'',12,'#60e4ff');line.pack(anchor='e',padx=32)
-    label(root,'Your games',30).pack(anchor='w',padx=32,pady=16)
-    bar=tk.Frame(root,bg=bg);bar.pack(side='bottom',pady=20)
-    for title,fn in [('▶  Play',start),('+  Import',import_game),('◇  Homebrew',lambda:qr('https://itch.io/games/free/tag-gameboy-rom','Download on phone • Transfer via USB')),('▣  Phone',pair),('◉  Hotspot',hotspot),('Exit',root.destroy)]:action(bar,title,fn)
-    label(root,'↑ ↓   Browse      Enter   Play      Tab   Tools      Esc   Close dialog',11,'#8290ae').pack(side='bottom')
-    box=tk.Listbox(root,bg=panel,fg=fg,font=('DejaVu Sans',18),selectbackground=lime,selectforeground=bg,bd=0,highlightthickness=0,exportselection=False)
-    box.pack(fill='both',expand=True,padx=32,pady=20)
-    box.bind('<Return>',lambda e:start());box.bind('<Double-1>',lambda e:start())
-    refresh();tick();root.mainloop()
+    root=tk.Tk()
+    dashboard=Launcher(root,sys.modules[__name__])
+    root.mainloop()

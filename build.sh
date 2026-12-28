@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 bash -n setup.sh
-python3 -m py_compile console.py
+python3 -m py_compile console.py ui.py
 test -s pad.html
 arch=${1:-arm64}
 case $arch in arm64) slug=raspios_lite_arm64;; armhf) slug=raspios_lite_armhf;; *) exit 2;; esac
@@ -21,7 +21,7 @@ sudo udevadm settle
 sudo mount "${loop}p2" "$root"
 sudo grep -q trixie "$root/etc/os-release"
 sudo mkdir -p "$root/opt/visute"
-sudo install -m644 session.sh setup.sh console.py pad.html "$root/opt/visute/"
+sudo install -m644 session.sh setup.sh console.py ui.py pad.html systems.webp drift.webp "$root/opt/visute/"
 printf '%s\n' "${GITHUB_SHA:-local}" | sudo tee "$root/opt/visute/revision"
 sudo tee "$root/etc/profile.d/visute.sh" >/dev/null <<'PROFILE'
 if [ "$(tty 2>/dev/null)" = /dev/tty1 ] && [ "$(id -u)" = 1000 ] && [ -z "${DISPLAY:-}" ]; then
