@@ -10,10 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: bash build.sh
+      - run: |
+          bash build.sh arm64
+          mv SHA256SUMS hashes64
+          bash build.sh armhf
+          cat hashes64 >> SHA256SUMS
       - name: Publish verified build
         env:
           GH_TOKEN: ${{ github.token }}
