@@ -1,3 +1,4 @@
+import queue
 import tempfile, shutil, urllib.parse
 import asyncio, secrets, subprocess as sp, threading, pathlib, os, json, socket, ipaddress
 import tkinter as tk
@@ -14,9 +15,27 @@ formats={'gba':'mgba','gb':'gambatte','gbc':'gambatte','nes':'nestopia','sfc':'b
 buttons=dict(zip('BAYXLRST',[304,305,307,308,310,311,314,315]))
 axes={ec.ABS_X:('W','E'),ec.ABS_Y:('U','D')}
 def apply(pad,keys):
+    keys,_,raw=keys.partition('|')
+    try:
+        x,y=map(int,raw.split(','))
+        analog=[max(-100,min(100,t))*32767//100 for t in (x,y)]
+    except ValueError:analog=[0,0]
     for k,n in buttons.items(): pad.write(ec.EV_KEY,n,int(k in keys))
-    for n,(a,b) in axes.items(): pad.write(ec.EV_ABS,n,32767*((b in keys)-(a in keys)))
+    for i,(n,(a,b)) in enumerate(axes.items()):
+        pad.write(ec.EV_ABS,n,32767*((b in keys)-(a in keys)) if a in keys or b in keys else analog[i])
     pad.syn()
+events=queue.Queue(maxsize=4)
+in_game=False
+def navigate(before,after):
+    if in_game:return
+    def state(s):
+        keys,_,raw=s.partition('|')
+        try:x,y=map(int,raw.split(','))
+        except ValueError:x=y=0
+        return set(keys+('E' if x>60 else 'W' if x< -60 else '')+('D' if y>60 else 'U' if y< -60 else ''))
+    new=state(after)-state(before)
+    for key,action in [('W','left'),('E','right'),('U','up'),('D','down'),('A','return'),('Y','h'),('X','l'),('B','escape')]:
+        if key in new and not events.full():events.put_nowait(action)
 token=secrets.token_urlsafe(20)
 owner=None
 status='Starting receiver'
@@ -38,6 +57,7 @@ async def play(req):
                 if held: apply(device,'');held=''
                 continue
             if m.type!=web.WSMsgType.TEXT: break
+            navigate(held,m.data)
             held=m.data
             apply(device,held)
     except (asyncio.TimeoutError,ConnectionError): pass
@@ -57,7 +77,10 @@ async def upload(req):
     filename=req.query.get('name','')
     ext=Path(filename).suffix[1:].lower()
     size=req.content_length
-    if ext not in formats or not filename.isprintable() or filename.startswith('.') or len(filename.encode())>200 or '/' in filename or chr(92) in filename:
+    cover=ext in ('jpg','jpeg','png','webp')
+    if cover and (not size or size>8388608 or not any(f.stem==Path(filename).stem and f.suffix[1:].lower() in formats for f in games.iterdir())):
+        raise web.HTTPBadRequest(text='Import the matching game first. Cover limit 8 MiB.')
+    if (not cover and ext not in formats) or not filename.isprintable() or filename.startswith('.') or len(filename.encode())>200 or '/' in filename or chr(92) in filename:
         raise web.HTTPBadRequest(text='Choose an unpacked ROM with a simple filename')
     if not size or size>2*1024**3 or size+1024**3>shutil.disk_usage(games).free:
         raise web.HTTPBadRequest(text='File too large or storage low')
@@ -69,6 +92,13 @@ async def upload(req):
                 tmp.write(chunk)
             if tmp.tell()!=size: raise web.HTTPBadRequest()
             tmp.flush()
+            if cover:
+                from PIL import Image
+                try:
+                    with Image.open(tmp.name) as im:
+                        if im.format not in ('JPEG','PNG','WEBP') or im.width*im.height>8000000:raise ValueError()
+                        im.verify()
+                except Exception:raise web.HTTPBadRequest(text='Choose a valid cover up to 8 megapixels.')
             try: os.link(tmp.name,dest)
             except FileExistsError: raise web.HTTPConflict(text='Game already exists')
         refresh_needed.set()
@@ -90,7 +120,7 @@ def addresses():
     data=json.loads(sp.check_output(['ip','-j','-4','addr']))
     return [a['local'] for i in data for a in i['addr_info'] if a['scope']=='global' and ipaddress.ip_address(a['local']).is_private]
 def launch(p):
-    global played
+    global played,in_game
     played=False
     core=formats[p.suffix[1:].lower()]
     if core=='psp':
@@ -99,12 +129,16 @@ def launch(p):
         lib=next(Path('/usr/lib').glob('*/libretro/*'+core+'*_libretro.so'),None)
         if not lib: return messagebox.showinfo('Missing core','Run setup in repair mode to install '+core)
         cfg=games.parent/'.config/visute/pad.cfg'
-        cfg.write_text('input_joypad_driver = "udev"\ninput_player1_joypad_index = "0"\n'+''.join(f'input_player1_{b}_btn = "{i}"\n' for i,b in enumerate('b a y x l r select start'.split()))+''.join(f'input_player1_{b}_axis = "{a}"\n' for b,a in zip('left right up down'.split(),['-0','+0','-1','+1'])))
+        cfg.write_text('input_joypad_driver = "udev"\ninput_player1_joypad_index = "0"\ninput_player1_l_x_plus_axis = "+0"\ninput_player1_l_x_minus_axis = "-0"\ninput_player1_l_y_plus_axis = "+1"\ninput_player1_l_y_minus_axis = "-1"\n'+''.join(f'input_player1_{b}_btn = "{i}"\n' for i,b in enumerate('b a y x l r select start'.split()))+''.join(f'input_player1_{b}_axis = "{a}"\n' for b,a in zip('left right up down'.split(),['-0','+0','-1','+1'])))
         cmd=['retroarch','-f','--appendconfig',str(cfg),'-L',str(lib),str(p)]
+    in_game=True
     root.withdraw()
     try: sp.run(cmd,check=True);played=True
     except (OSError,sp.CalledProcessError) as e: messagebox.showerror('Launch failed',str(e))
-    finally: root.deiconify();root.focus_force()
+    finally:
+        while not events.empty():events.get_nowait()
+        in_game=False
+        root.deiconify();root.focus_force()
 bg='#090e1c';fg='#f2f6ff';lime='#bdff51';panel='#192339'
 def label(parent,s,size,color=fg):
     return tk.Label(parent,text=s,font=('DejaVu Sans',size,'bold'),bg=bg,fg=color)
@@ -114,6 +148,10 @@ def qr(url,title):
     img=ImageTk.PhotoImage(qrcode.make(url,box_size=max(2,min(7,root.winfo_screenheight()//70))).get_image())
     lab=tk.Label(w,image=img);lab.image=img;lab.pack(padx=24,pady=12)
     label(w,title,13).pack(pady=8)
+    def paired():
+        if owner is not None:w.destroy()
+        else:w.after(200,paired)
+    if url.startswith('http://'):w.after(200,paired)
     w.bind('<Escape>',lambda e:w.destroy());w.focus_force();w.grab_set()
 def pair():
     ips=addresses()

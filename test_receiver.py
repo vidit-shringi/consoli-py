@@ -22,6 +22,9 @@ async def test():
             ws=await client.ws_connect('/play',headers=h)
             await ws.send_str(c.token)
             assert 'CONNECTED' in (await ws.receive_str())
+            await ws.send_str('A|50,-100')
+            await asyncio.sleep(.1)
+            assert [a.args[2] for a in c.device.write.call_args_list[-2:]]==[16383,-32767]
             await ws.send_str('AU')
             await asyncio.sleep(.1)
             assert any(a.args[1:]==(305,1) for a in c.device.write.call_args_list)
@@ -35,8 +38,17 @@ async def test():
             h['Authorization']='Bearer '+c.token
             await send('../test.gba',400)
             await send('test.exe',400)
+            await send('missing.jpg',400)
             await send('test.gba',200)
             await send('test.gba',409)
             assert (c.games/'test.gba').read_bytes()==b'sample'
     print('Pairing, button down, timeout release, import and rejection tests passed')
+c.navigate('','|90,0')
+assert c.events.get_nowait()=='right'
+c.navigate('|90,0','|93,0')
+assert c.events.empty()
+c.in_game=True
+c.navigate('','A')
+assert c.events.empty()
+c.in_game=False
 asyncio.run(test())

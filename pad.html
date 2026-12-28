@@ -1,46 +1,61 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>VISUTE • Player 1</title>
 <style>
-*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-body{margin:0;overflow:hidden;background:radial-gradient(ellipse at top,#263149,#080c18 75%);color:#eef4ff;font:bold 3vmin system-ui;text-align:center}
-main{height:100dvh;display:flex;align-items:center;justify-content:space-evenly}
-section{display:grid;width:min(65vmin,35vw);aspect-ratio:1;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:1vmin}
-button{font:900 5vmin system-ui;padding:0;border:1px solid #ffffff30;color:white;background:#333e59;border-radius:25%;box-shadow:0 1vmin #050712,inset 0 3px #ffffff14}
-button.on,button:active{transform:translateY(.8vmin);filter:brightness(1.7);box-shadow:0 0 4vmin #65ffe799}
-aside button,header button{font-size:2.8vmin;padding:2vmin;border-radius:3vmin}header{position:absolute;top:3%;width:90%;left:5%;display:flex;justify-content:space-between;align-items:center}header button{width:18%}
-section:last-child button{border-radius:50%;background:var(--c);color:#111528}
-b{color:#afff57;letter-spacing:.4em}p{font:2.5vmin monospace;color:#9ef9ff}
-@media(orientation:portrait){main{flex-wrap:wrap;align-content:center;gap:6vh}section{width:44vw}aside{order:-1;width:100%}button{font-size:6vmin}}
-
-body{background:radial-gradient(ellipse at center,#161523,#07080d 78%)}
-header{z-index:2;top:5%;width:94%;left:3%}strong{font:italic 1000 7vmin Arial;letter-spacing:-.05em}
-strong:before{content:"";display:inline-block;transform:skew(-33deg);width:8vmin;height:5vmin;background:linear-gradient(90deg,#bbff42 43%,transparent 43% 57%,#bbff42 57%);margin-right:2vmin}
-button{background:linear-gradient(160deg,#43434f,#23232d 63%,#14141d);border:1px solid #706d83;box-shadow:inset 0 .45vmin .5vmin #fff4,0 .75vmin #040309,0 1vmin #9555dc,0 1.4vmin 2vmin #7231c533}
-header button{width:24%;font:italic 900 6vmin Arial;border-radius:8vmin}
-main{box-sizing:border-box;padding-top:15vmin;justify-content:space-around}
-section{background:linear-gradient(155deg,#0b0913,#12101a);border:1px solid #8654ce;border-radius:50%;box-shadow:0 0 3vmin #722ad633,inset 0 0 2vmin black;gap:0;padding:2vmin;width:min(67vmin,34vw)}
-section:first-child{position:relative;isolation:isolate}
-section:first-child:before{content:"";position:absolute;inset:2vmin;background:linear-gradient(140deg,#393943,#16161c);clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);z-index:-1}
-section:first-child button{border:0;background:none;box-shadow:none;color:#cdcdd3}
-section:first-child button.on{background:#804bb6;color:#fff}
-section:last-child button{background:linear-gradient(170deg,#ffffff96,transparent 45%,#0002),var(--c);font:900 8vmin Arial;box-shadow:inset 0 1vmin 1vmin #fff8,inset 0 -1vmin 1vmin #0003,0 1vmin #020204,0 1.4vmin 2vmin #000}
-section:last-child button.on{filter:brightness(1.3);box-shadow:0 0 4vmin var(--c)}
-aside{width:27%}#state{font:600 3.4vmin system-ui;color:white;border-bottom:1px solid #62577e;padding-bottom:4vmin;margin:0 0 4vmin}
-#state:before{content:'● ';color:#bdff51}aside>button{width:45%;border-radius:8vmin;font-size:3.2vmin}button[data-k=T]{background:#bdff51;color:#0c0c13;box-shadow:0 0 3vmin #bfff5038}
-footer{margin-top:4vmin;padding-top:3vmin;border-top:1px solid #62577e;display:flex;justify-content:space-around}footer button{box-shadow:none;border:0;background:none;padding:0;font-size:2.7vmin}
-svg{display:block;width:6vmin;margin:auto;fill:none;stroke:#ba86ff;stroke-width:2}#wide svg{stroke:#54efff}
-dialog::backdrop{background:#050510dd}dialog{max-height:85dvh;touch-action:pan-y}
-@media(orientation:portrait){main{padding-top:12vmin}aside{width:75%}section{width:46vw}header button{width:20%}footer button{font-size:4vmin}}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+body{margin:0;background:#090a0e;color:white;font:bold 3vmin system-ui;overflow:hidden}
+main{position:relative;height:100dvh;border:2px solid #af37fc;border-radius:9vmin;box-shadow:inset 0 0 3vmin #a020ff88; background:radial-gradient(#ffffff09 1px,transparent 1.5px) 0 0/4px 4px,linear-gradient(115deg,#28282d,#101115 63%);text-align:center}
+button,select{font:bold 3vmin system-ui;color:white;border-radius:3vmin;background:linear-gradient(#393942,#101013 70%);border:.32vmin solid #696972;box-shadow:0 .9vmin 0 #030304,inset 0 .45vmin .7vmin #ffffff45;cursor:pointer}
+button.on,button:active{filter:brightness(1.65);transform:translateY(.8vmin);box-shadow:0 0 3vmin #bcff65!important}
+.shoulder{position:absolute;top:2%;width:21%;height:12%;border-radius:8vmin;font:italic 900 6vmin Arial;border-bottom:.75vmin solid #c0ff51}
+[data-k=L]{left:5%}[data-k=R]{right:5%}
+section{display:grid;position:absolute;grid-template:repeat(3,1fr)/repeat(3,1fr);aspect-ratio:1}
+.dpad{width:min(38vmin,23vw);left:4%;top:17%}
+.dpad button{border-radius:22%;font-size:4vmin}
+.dpad i:nth-child(5){background:#212126}
+.face{right:4%;top:53%;transform:translateY(-50%);width:min(72vmin,36vw)}
+.face button{border-radius:50%;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 50%,#101115),#07070a 58%);color:var(--c);border:.55vmin solid var(--c);font:900 9vmin Arial;box-shadow:inset 0 .7vmin 1.3vmin #ffffff50,0 1vmin 1vmin #000,0 0 2vmin color-mix(in srgb,var(--c) 40%,transparent)}
+#stick{position:absolute;bottom:4%;left:4%;width:min(38vmin,23vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(#090a0b 55%,#303134 60%,#07070a 63%,#afff35 65%,#0c0c11 68%);box-shadow:0 0 1.5vmin #b3ff5444}
+#stick span{display:block;inset:19%;border-radius:50%;position:absolute;pointer-events:none;background:radial-gradient(#505056 1px,transparent 1.5px) 0 0/4px 4px,linear-gradient(150deg,#414246,#101012);box-shadow:0 1vmin 2vmin #000,inset 0 .4vmin .8vmin #ffffff66;border:.4vmin solid #050505}
+aside{position:absolute;left:27%;width:32%;top:21%;height:66%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin}
+strong{font:italic 1000 7vmin Arial;letter-spacing:-.05em}strong:before{content:'// ';color:#c0ff51}
+#state{font:700 2.7vmin monospace;letter-spacing:.12em;color:#c0ff51;margin:0}
+nav,footer{display:flex;gap:1.5vmin;justify-content:center;width:100%}
+nav button,footer button{min-height:8vmin;min-width:43%;font-size:2.7vmin}nav button{border-bottom:.5vmin solid #bdff51}footer button{box-shadow:none;background:none;border:0;color:#bbb9d0}
+#options{position:absolute;top:4%;left:39%;width:22%;height:9%;color:#c0ff51}
+dialog{background:#14151d;color:white;border:1px solid #8766c5;border-radius:4vmin;max-height:90dvh;max-width:90vw;text-align:center;touch-action:pan-y;padding:4vmin}dialog p{font-size:3.4vmin} dialog *{touch-action:pan-y}dialog::backdrop{background:#040408de}dialog label{display:block;margin:3vmin}dialog button,select{padding:1vmin 3vmin}option{background:#15151c}
+main.flip .face{right:auto;left:4%}main.flip .dpad,main.flip #stick{left:auto;right:4%}main.flip aside{left:41%}
+main[data-mode=classic] #stick{display:none}main[data-mode=classic] .dpad{top:34%;width:min(46vmin,23vw)}
+main[data-mode=psp] .dpad{width:min(28vmin,20vw)}main[data-mode=psp] #stick{width:min(46vmin,23vw)}
+@media(orientation:portrait){.face{width:45vw;top:68%}.face button{font-size:7vw}aside,main.flip aside{left:15%;width:70%;top:15%;height:29%}.dpad,main[data-mode] .dpad{width:35vw;top:47%}#stick,main[data-mode] #stick{width:35vw;bottom:3%}nav button,footer button,#options{font-size:3.6vw}.shoulder{height:9%}#options{width:32%;left:34%}#state{font-size:3.5vw}}
 </style>
-<header><button data-k=L>L</button><strong>VISUTE</strong><button data-k=R>R</button></header>
-<main><section><i></i><button data-k=U>▲</button><i></i><button data-k=W>◀</button><i></i><button data-k=E>▶</button><i></i><button data-k=D>▼</button></section>
-<aside><p id=state>Connecting…</p><button data-k=S>Select</button> <button data-k=T>Start</button><footer><button id=library><svg viewBox="0 0 24 24"><path d="M2 5h8l3 3h9v12H2Z"/></svg>Games</button><button id=wide><svg viewBox="0 0 24 24"><path d="M3 9V3h6M3 3l6 6M15 3h6v6m0-6-6 6M3 15v6h6m-6 0 6-6m6 6h6v-6m0 6-6-6"/></svg>Fullscreen</button></footer></aside>
-<section><i></i><button data-k=X style="--c:#60deff">X</button><i></i><button data-k=Y style="--c:#ffd558">Y</button><i></i><button data-k=A style="--c:#b4ff49">A</button><i></i><button data-k=B style="--c:#ff749a">B</button></section></main>
+<main id="surface"><button class="shoulder" data-k="L">L</button><button class="shoulder" data-k="R">R</button><button id="options">Layout ⚙</button>
+<div id="stick" aria-label="Analog joystick"><span></span></div>
+<section class="dpad"><i></i><button data-k=U>▲</button><i></i><button data-k=W>◀</button><i></i><button data-k=E>▶</button><i></i><button data-k=D>▼</button></section>
+<aside><strong>VISUTE</strong><p id=state>Connecting…</p><nav><button data-k=S>Select</button><button data-k=T>Start</button></nav><footer><button id=library>▣ Games</button><button id=wide>⛶ Fullscreen</button></footer></aside>
+<section class="face"><i></i><button data-k=X style="--c:#60deff">X</button><i></i><button data-k=Y style="--c:#ffd558">Y</button><i></i><button data-k=A style="--c:#b4ff49">A</button><i></i><button data-k=B style="--c:#ff749a">B</button></section></main>
 <dialog style="background:#131a2c;color:white;border:1px solid #485776;border-radius:16px;max-width:90vw">
 <b>MY GAMES</b><p>Find creator-authorized downloads</p>
 <a style="color:#bdff51" target="_blank" rel="noreferrer" href="https://itch.io/games/free/tag-gameboy-rom">Game Boy ↗</a>　<a style="color:#bdff51" target="_blank" rel="noreferrer" href="https://itch.io/games/free/tag-gameboy-advance">GBA ↗</a>
-<p>Unzip your ROM before importing</p>
+<p>Import an unpacked game, then a matching cover such as Game.gba and Game.jpg</p>
 <input type=file id=rom><p id=result></p><button style="font-size:3vmin;padding:1vmin 3vmin" onclick="this.closest('dialog').close()">Done</button></dialog>
+<dialog id="prefs"><strong>VISUTE</strong><label>Controls <select id="layout"><option value="pro">Arcade Pro</option><option value="classic">Classic • GBA / NES</option><option value="psp">Analog • PSP / N64</option></select></label><label><input type=checkbox id=flip> Swap left and right</label><label><input type=checkbox id=buzz> Vibration if available</label><button onclick="this.closest('dialog').close()">Done</button></dialog>
 <script>
+const el=id=>document.querySelector('#'+id),stickPad=el('stick'),surfaceEl=el('surface');
+function configure(){
+ surfaceEl.dataset.mode=el('layout').value;surfaceEl.classList.toggle('flip',el('flip').checked)
+ try{localStorage.setItem('visute-layout',JSON.stringify([el('layout').value,el('flip').checked,el('buzz').checked]))}catch{}
+}
+try{const [m,f,b]=JSON.parse(localStorage.getItem('visute-layout')||'["pro",false,true]');el('layout').value=m;el('flip').checked=f;el('buzz').checked=b}catch{}
+el('prefs').onchange=configure;configure();el('options').onclick=()=>{reset();el('prefs').showModal()}
+let finger=null,axis='';
+function tilt(e){
+ const r=stickPad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);
+ const len=Math.hypot(x,y),scale=len<.13?0:1/Math.max(len,1);
+ const a=Math.round(100*x*scale),b=Math.round(100*y*scale);
+ stickPad.firstElementChild.style.transform='translate('+a*.48+'%,'+b*.48+'%)';
+ axis=a||b?'|'+a+','+b:'';send()
+}
+function center(){axis='';finger=null;stickPad.firstElementChild.style.transform=''}
+
 library.onclick=()=>document.querySelector('dialog').showModal();
 rom.onchange=async()=>{
  const f=rom.files[0];if(!f)return;
@@ -62,15 +77,18 @@ function connect(){
 function send(){
  const keys=[...active.values()];
  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',keys.includes(b.dataset.k)));
- if(socket?.readyState===1 && socket.bufferedAmount<256) socket.send(keys.join(''))
+ if(socket?.readyState===1 && socket.bufferedAmount<256) socket.send(keys.join('')+axis)
 }
 function move(e){const k=document.elementFromPoint(e.clientX,e.clientY)?.dataset.k||'';if(active.get(e.pointerId)!==k){active.set(e.pointerId,k);send()}}
-onpointerdown=e=>{if(e.target.dataset.k){e.target.setPointerCapture(e.pointerId);move(e)}}
-onpointermove=e=>{if(active.has(e.pointerId))move(e)}
-onpointerup=onpointercancel=e=>{active.delete(e.pointerId);send()}
-function reset(){active.clear();send()}
+onpointerdown=e=>{
+ if(e.target===stickPad && finger===null){finger=e.pointerId;stickPad.setPointerCapture(finger);tilt(e);return}
+ if(e.target.dataset.k&&el('buzz').checked)globalThis.navigator?.vibrate?.(12)
+ if(e.target.dataset.k){e.target.setPointerCapture(e.pointerId);move(e)}}
+onpointermove=e=>{if(e.pointerId===finger)tilt(e);else if(active.has(e.pointerId))move(e)}
+onpointerup=onpointercancel=e=>{if(e.pointerId===finger)center();active.delete(e.pointerId);send()}
+function reset(){active.clear();center();send()}
 onblur=reset;document.onvisibilitychange=reset;oncontextmenu=e=>e.preventDefault();
 wide.onclick=()=>document.documentElement.requestFullscreen?.().catch(()=>wide.textContent='Rotate phone');
 if(!document.documentElement.requestFullscreen)wide.hidden=true;
-connect();setInterval(()=>{if(active.size)send()},150)
+connect();setInterval(()=>{if(active.size||axis)send()},150)
 </script></html>

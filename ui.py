@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import messagebox
 from pathlib import Path
-from PIL import Image, ImageTk, ImageOps
+from PIL import Image, ImageTk, ImageOps, ImageFilter, ImageEnhance
 import time,json,platform,subprocess,os
 from functools import lru_cache
 BASE=Path(__file__).resolve().parent
@@ -141,14 +141,21 @@ class Launcher(Screen):
     def __init__(self,root,api):
         super().__init__(root)
         self.api=api;self.data=load();self.page=0;self.pos=0;self.only=False
+        self.motion=0;self.remote=None
         self.favs=set(self.data.get('favorites',[]));self.files=[]
-        self.refresh();self.tick()
+        self.refresh();self.tick();self.poll()
     def refresh(self):
-        self.files=sorted((p for p in self.api.games.iterdir() if p.is_file() and p.suffix[1:].lower() in self.api.formats and (not self.only or p.name in self.favs)),key=lambda p:(p.name!=self.data.get('last'),p.name.lower()))
+        self.files=sorted((p for p in self.api.games.iterdir() if p.is_file() and p.suffix[1:].lower() in self.api.formats and (not self.only or p.name in self.favs)),key=lambda p:(self.data.get('recent',[self.data.get('last')]).index(p.name) if p.name in self.data.get('recent',[self.data.get('last')]) else 999,p.name.lower()))
         self.pos=0;self.draw()
     def save(self):
         self.data['favorites']=sorted(self.favs)
         tmp=CONF/'library.tmp';tmp.write_text(json.dumps(self.data));tmp.replace(CONF/'library.json')
+    def poll(self):
+        if hasattr(self.api,'events') and not self.api.events.empty():
+            k=self.api.events.get_nowait()
+            if self.root.grab_current() is None and self.page<2 and (k!='return' or self.files):
+                self.key(k)
+        self.root.after(40,self.poll)
     def tick(self):
         if self.api.refresh_needed.is_set():self.api.refresh_needed.clear();self.refresh()
         self.c.itemconfig(self.info,text=self.api.status[:26]+'    '+time.strftime('%H:%M'))
@@ -159,7 +166,7 @@ class Launcher(Screen):
         if not self.files:return self.api.import_game()
         p=self.files[self.pos];self.api.launch(p)
         if self.api.played:
-            self.data['last']=p.name;self.save();self.refresh()
+            self.data['last']=p.name;self.data['recent']=([p.name]+[v for v in self.data.get('recent',[]) if v!=p.name])[:15];self.save();self.refresh()
     def favorite(self):
         if self.files:
             self.favs.symmetric_difference_update([self.files[self.pos].name]);self.save()
@@ -192,20 +199,61 @@ class Launcher(Screen):
         if k in ('return','kp_enter'):return self.play()
         if self.files:
             step=5 if self.page else 1
-            self.pos=(self.pos+dict(left=-1,right=1,up=-step,down=step).get(k,0))%len(self.files)
+            delta=dict(left=-1,right=1,up=-step,down=step).get(k,0)
+            if not delta:return
+            self.pos=(self.pos+delta)%len(self.files)
+            if self.page==0 and self.root.winfo_width()>1:
+                if self.motion:self.root.after_cancel(self.motion)
+                self.offset=52*delta
+                self.draw();self.motion=self.root.after(40,self.settle);return
             self.draw()
+    def settle(self):
+        self.offset=0;self.motion=0;self.draw()
+    def cover(self,p):
+        return next((a for a in (p.with_suffix(ext) for ext in ['.jpg','.png','.webp','.jpeg']) if a.is_file()),None)
+    @lru_cache(2)
+    def backdrop(self,art):
+        try:
+            with Image.open(art) as im:
+                if im.width*im.height>16000000:raise ValueError()
+                small=ImageOps.fit(im.convert('RGB'),(160,90)).filter(ImageFilter.GaussianBlur(10))
+        except (ValueError,OSError,Image.DecompressionBombError):
+            if art!=BASE/'drift.webp':return self.backdrop(BASE/'drift.webp')
+            small=Image.new('RGB',(160,90),'#213656')
+        small=Image.blend(small,Image.new('RGB',small.size,'#052353'),.58)
+        return ImageTk.PhotoImage(ImageEnhance.Brightness(small).enhance(.66).resize((int(1600*self.s),int(900*self.s))))
+    def shelf(self,p):
+        photo=self.backdrop((self.cover(p) if p else None) or BASE/'drift.webp')
+        self.refs.append(photo);self.c.create_image(0,0,anchor='nw',image=photo)
+        if not p:
+            self.txt(800,220,'NO FAVORITES YET' if self.only else 'READY TO PLAY?',60,W,'center','bold italic')
+            self.txt(800,320,'Press F to show all games.' if self.only else 'Pair your phone and tap Games, or import from local storage.',27,M,'center')
+            self.button(475,440,310,'P   Pair phone',self.api.pair,True)
+            self.button(815,440,310,'I   Import game',self.api.import_game)
+            self.button(645,550,310,'B   Homebrew',self.homebrew)
+            return
+        total=len(self.files)
+        order=[0,1,-1,2,-2][:min(5,total)]
+        for d in reversed(order):
+            n=(self.pos+d)%total;item=self.files[n]
+            w,h=[(752,424),(506,345),(372,281)][abs(d)]
+            x=800+([0,469,664][abs(d)]*(1 if d>0 else -1))-w/2+getattr(self,'offset',0);y=355-h/2
+            self.rect(x-6,y-6,w+12,h+12,'#101725',G if not d else '#6884a8',22)
+            cover=self.cover(item)
+            if not cover or not self.pic(x,y,w,h,cover):
+                idx={'gba':0,'nes':1,'gb':2,'gbc':2,'sfc':3,'smc':3,'n64':4,'v64':4,'z64':4,'iso':5,'pbp':5,'cso':5}.get(item.suffix[1:].lower(),-1)
+                self.rect(x,y,w,h,['#211f40','#123550','#253455','#443050'][n%4])
+                if idx>=0:self.pic(x+w*.30,y+h*.08,w*.40,h*.60,i=idx)
+                self.txt(x+w*.5,y+h*.8,item.stem,32 if not d else 20,W,'center','bold italic',w-32)
+            self.hits.append((x,y,w,h,lambda n=n:self.pick(n)))
+        self.txt(800,615,('FAVORITES' if self.only else 'YOUR GAMES')+'    /    '+p.suffix[1:].upper()+f'    /    {self.pos+1} of {total}',21,G,'center')
+        self.txt(800,680,p.stem,52,W,'center','bold',1370)
+        self.button(613,735,266,'▶   Play',self.play,True)
+        self.button(896,735,91,'♥' if p.name in self.favs else '♡',self.favorite)
     def draw(self):
         self.clear()
         p=self.files[self.pos] if self.files and self.page<2 else None
-        if self.page==0:
-            self.pic(0,0,1600,730,BASE/'drift.webp')
-            self.c.create_rectangle(0,0,1600*self.s,730*self.s,fill='black',stipple='gray25',outline='')
-            self.rect(0,0,1600,91,'#10101a',r=0)
-            self.txt(45,170,'GAME LIBRARY    /    '+p.suffix[1:].upper() if p else 'WELCOME TO VISUTE',25,G)
-            self.txt(42,255,p.stem.upper() if p else 'READY TO PLAY?',65,style='bold italic',limit=1100)
-            self.button(45,344,285,'▶   Play' if p else '+   Import game',self.play,True)
-            if p:self.button(350,344,85,'♥' if p.name in self.favs else '♡',self.favorite)
-            else:self.button(350,344,240,'Pair phone',self.api.pair)
+        if self.page==0:self.shelf(p)
         self.brand()
         for n,t in enumerate(['Home','Library','Emulators','Settings']):
             x=333+n*188
@@ -213,8 +261,11 @@ class Launcher(Screen):
             if self.page==n:self.rect(x,76,90,5,G,r=1)
             self.hits.append((x,14,170,65,lambda n=n:self.go(n)))
         self.info=self.txt(1555,47,self.api.status[:26]+'    '+time.strftime('%H:%M'),20,W,'e')
-        if self.page<2:
-            y=506 if not self.page else 156
+        if self.page==0:
+            self.txt(800,857,'← →   Browse       Enter / A   Play       H / Y   Favorite       F   Filter       P   Pair phone       I   Import       Tab   Menu',21,W,'center')
+            return
+        if self.page==1:
+            y=156
             self.txt(43,y,'Favorites' if self.only else 'Your games',36)
             self.txt(1554,y,f'{self.pos+1 if p else 0}  /  {len(self.files)}',23,W,'e')
             count=15 if self.page else 5
@@ -223,7 +274,7 @@ class Launcher(Screen):
                 x=38+n%5*307;top=y+47+n//5*198
                 selected=n+off==self.pos
                 self.rect(x,top,288,184,P,G if selected else '#474752')
-                cover=next((a for a in [item.with_suffix('.jpg'),item.with_suffix('.png')] if a.is_file()),None)
+                cover=self.cover(item)
                 if not cover or not self.pic(x+8,top+8,272,120,cover):
                     idx={'gba':0,'nes':1,'gb':2,'gbc':2,'sfc':3,'smc':3,'n64':4,'v64':4,'z64':4,'iso':5,'pbp':5,'cso':5}.get(item.suffix[1:].lower(),-1)
                     if idx>=0:self.pic(x+75,top+7,138,119,i=idx)

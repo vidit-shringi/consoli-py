@@ -17,6 +17,12 @@ Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspber
 Get-FileHash .\VISUTE-arm64.img.xz -Algorithm SHA256
 ~~~
 
+## Preview 4 • Arcade Pro and Aurora
+
+After pairing, tap X to open Library, B to return home, Y to favorite and A to play. Flick the stick or tap directions to browse. Use the keyboard for system settings and emulator exit. Layout offers mirrored controls, classic digital mode, a PSP / N64 layout and vibration when supported. Controls use a single pair of axes. Individual emulators may need mapping.
+
+Home displays recently launched titles first and automatically matches local covers. Send a same-stem JPG, PNG or WebP from Games after uploading the ROM, up to 8 MiB and 8 megapixels. Example: Orbit.gba and Orbit.jpg. No external artwork service is required. If a cover is missing, VISUTE uses system art. The illustrated example games are not included.
+
 ## Play
 
 - Use arrows and Enter in the library. Tab cycles between Home, Library, Emulators and Settings. Press H to favorite, F to filter, P to pair, I to import, W for hotspot, B for homebrew or Q to exit. Place a same-name .jpg or .png next to a ROM for its cover. The racing artwork is a stock background. Play starts the emulator, with save behavior governed by that emulator. Esc closes a QR dialog. Exit returns to the shell. Shut down with sudo poweroff.
@@ -36,7 +42,7 @@ Get-FileHash .\VISUTE-arm64.img.xz -Algorithm SHA256
 | z64, n64, v64 | Mupen64Plus Next |
 | iso, cso, pbp | PPSSPP, ARM64 Flatpak |
 
-Cores are requested from the configured distribution repositories. Some packages may be unavailable. PPSSPP requires a compatible Flathub build and may require Settings → Controls → Control mapping. The phone exposes a digital pad, four face buttons, shoulders, Start and Select. No analog stick. Some games require additional controls. If RetroArch picks another pad, choose VISUTE Pad on port 1. Use a keyboard for menus.
+Cores are requested from the configured distribution repositories. Some packages may be unavailable. PPSSPP requires a compatible Flathub build and may require Settings → Controls → Control mapping. The phone exposes a digital pad, four face buttons, shoulders, Start and Select. Preview 4 adds a variable analog stick on the same X/Y axes as the D-pad. Some games require additional controls. If RetroArch picks another pad, choose VISUTE Pad on port 1. Use a keyboard for menus.
 
 ## Troubleshooting and build
 

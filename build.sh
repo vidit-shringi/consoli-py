@@ -2,7 +2,8 @@
 set -euo pipefail
 bash -n setup.sh
 python3 -m py_compile console.py ui.py
-test -s pad.html
+grep -q "Arcade Pro" pad.html
+test -s drift.webp && test -s systems.webp
 arch=${1:-arm64}
 case $arch in arm64) slug=raspios_lite_arm64;; armhf) slug=raspios_lite_armhf;; *) exit 2;; esac
 name=VISUTE-$arch.img
