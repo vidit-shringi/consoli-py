@@ -1,3 +1,4 @@
+import tempfile, shutil, urllib.parse
 import asyncio, secrets, subprocess as sp, threading, pathlib, os, json, socket, ipaddress
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -10,7 +11,7 @@ Path=pathlib.Path
 games=Path.home()/'Games'
 formats={'gba':'mgba','gb':'gambatte','gbc':'gambatte','nes':'nestopia','sfc':'bsnes','smc':'bsnes','md':'genesis','gen':'genesis','z64':'mupen','n64':'mupen','v64':'mupen','iso':'psp','cso':'psp','pbp':'psp'}
 # Linux assigns joystick button indices by ascending key code.
-buttons=dict(zip('BAYXL RST'.replace(' ',''),[304,305,307,308,310,311,314,315]))
+buttons=dict(zip('BAYXLRST',[304,305,307,308,310,311,314,315]))
 axes={ec.ABS_X:('W','E'),ec.ABS_Y:('U','D')}
 def apply(pad,keys):
     for k,n in buttons.items(): pad.write(ec.EV_KEY,n,int(k in keys))
@@ -45,6 +46,35 @@ async def play(req):
             apply(device,'');owner=None;status='Ready to pair'
         await ws.close()
     return ws
+refresh_needed=threading.Event()
+uploading=False
+async def upload(req):
+    global uploading
+    if (req.headers.get('Origin')!='http://'+req.host or not ipaddress.ip_address(req.remote).is_private
+        or not secrets.compare_digest(req.headers.get('Authorization','').encode(),('Bearer '+token).encode())):
+        raise web.HTTPForbidden()
+    if uploading: raise web.HTTPConflict(text='Transfer in progress')
+    filename=req.query.get('name','')
+    ext=Path(filename).suffix[1:].lower()
+    size=req.content_length
+    if ext not in formats or not filename.isprintable() or filename.startswith('.') or len(filename.encode())>200 or '/' in filename or chr(92) in filename:
+        raise web.HTTPBadRequest(text='Choose an unpacked ROM with a simple filename')
+    if not size or size>2*1024**3 or size+1024**3>shutil.disk_usage(games).free:
+        raise web.HTTPBadRequest(text='File too large or storage low')
+    dest=games/filename
+    uploading=True
+    try:
+        with tempfile.NamedTemporaryFile(dir=games) as tmp:
+            async for chunk in req.content.iter_chunked(256*1024):
+                tmp.write(chunk)
+            if tmp.tell()!=size: raise web.HTTPBadRequest()
+            tmp.flush()
+            try: os.link(tmp.name,dest)
+            except FileExistsError: raise web.HTTPConflict(text='Game already exists')
+        refresh_needed.set()
+        return web.Response(text='Imported • '+filename)
+    finally: uploading=False
+
 async def page(req):
     return web.FileResponse(Path(__file__).with_name('pad.html'),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
 def listen():
@@ -52,7 +82,7 @@ def listen():
     try:
         device=UInput({ec.EV_KEY:list(buttons.values()),ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]},name='VISUTE Pad')
         app=web.Application()
-        app.add_routes([web.get('/',page),web.get('/play',play)])
+        app.add_routes([web.get('/',page),web.get('/play',play),web.post('/import',upload)])
         status='Ready to pair'
         web.run_app(app,host='0.0.0.0',port=8787,handle_signals=False,print=None)
     except Exception as e: status='Receiver error • '+str(e)
@@ -128,6 +158,7 @@ def start():
     if not files: import_game()
     elif box.curselection(): launch(files[box.curselection()[0]])
 def tick():
+    if refresh_needed.is_set(): refresh_needed.clear();refresh()
     line.config(text=status);root.after(1000,tick)
 if __name__=='__main__':
     threading.Thread(target=listen,daemon=True).start()
