@@ -1,3 +1,4 @@
+import catalog,threading,queue
 """Shared TV canvas, keyboard setup wizard and VISUTE launcher."""
 import tkinter as tk
 from tkinter import messagebox
@@ -141,7 +142,7 @@ class Launcher(Screen):
     def __init__(self,root,api):
         super().__init__(root)
         self.api=api;self.data=load();self.page=0;self.pos=0;self.only=False
-        self.motion=0;self.remote=None
+        self.motion=0;self.remote=None;self.downloads=queue.Queue();self.notice="Select a title to install";self.downloading=False
         self.favs=set(self.data.get('favorites',[]));self.files=[]
         self.refresh();self.tick();self.poll()
     def refresh(self):
@@ -157,6 +158,9 @@ class Launcher(Screen):
                 self.key(k)
         self.root.after(40,self.poll)
     def tick(self):
+        if not self.downloads.empty():
+            self.notice=self.downloads.get_nowait();self.downloading=False
+            self.api.refresh_needed.set()
         if self.api.refresh_needed.is_set():self.api.refresh_needed.clear();self.refresh()
         self.c.itemconfig(self.info,text=self.api.status[:26]+'    '+time.strftime('%H:%M'))
         self.root.after(1000,self.tick)
@@ -178,7 +182,25 @@ class Launcher(Screen):
     def repair(self):
         if messagebox.askyesno('Setup','Exit to the console and start the setup wizard? Internet access is required.'):
             (CONF/'repair').touch();self.root.destroy()
-    def homebrew(self):self.api.qr('https://itch.io/games/free/tag-gameboy-rom','Homebrew   /   Use Games on your phone to transfer')
+    def homebrew(self):self.go(4)
+    def get_game(self,key):
+        if self.downloading:return
+        if catalog.installed(self.api.games,key):
+            self.notice='Already installed';self.draw();return
+        self.downloading=True;self.notice='Downloading '+catalog.TITLES[key][0]+'…';self.draw()
+        threading.Thread(target=lambda:self.downloads.put(catalog.install(self.api.games,key)),daemon=True).start()
+    def store_view(self):
+        self.txt(44,156,'Free games',51)
+        self.txt(46,219,'LIBRETRO    /    HOMEBREW & DEMOS    /    INTERNET REQUIRED',22,G)
+        for n,item in enumerate(catalog.listing(self.api.games)):
+            x=43+n%3*509;y=270+n//3*136
+            self.rect(x,y,488,118,P,G if n==self.pos else '#444859')
+            self.txt(x+21,y+38,item['name'],23,W,limit=452)
+            self.txt(x+21,y+82,item['system']+'    /    '+('Installed' if item['installed'] else '↓ Install free'),20,M if item['installed'] else G)
+            self.hits.append((x,y,488,118,lambda k=item['id']:self.get_game(k)))
+        self.txt(44,731,self.notice,25,W,limit=1460)
+        self.txt(44,844,'Arrows   Browse     Enter   Install     Esc   Home',22,M)
+        self.button(1200,808,350,'L   Library',lambda:self.go(1),True)
     def key(self,k):
         if k=='tab':return self.go((self.page+1)%4)
         if k=='escape':return self.go(0)
@@ -189,6 +211,10 @@ class Launcher(Screen):
         if k=='w':return self.api.hotspot()
         if k=='b':return self.homebrew()
         if k=='q':return self.root.destroy()
+        if self.page==4:
+            if k in ('return','kp_enter'):return self.get_game(list(catalog.TITLES)[self.pos])
+            self.pos=(self.pos+dict(left=-1,right=1,up=-3,down=3).get(k,0))%len(catalog.TITLES)
+            return self.draw()
         if self.page==3:
             return {'a':self.repair,'r':self.refresh}.get(k,lambda:None)()
         if self.page==2:
@@ -230,7 +256,7 @@ class Launcher(Screen):
             self.txt(800,320,'Press F to show all games.' if self.only else 'Pair your phone and tap Games, or import from local storage.',27,M,'center')
             self.button(475,440,310,'P   Pair phone',self.api.pair,True)
             self.button(815,440,310,'I   Import game',self.api.import_game)
-            self.button(645,550,310,'B   Homebrew',self.homebrew)
+            self.button(645,550,310,'B   Free games',self.homebrew)
             return
         total=len(self.files)
         order=[0,1,-1,2,-2][:min(5,total)]
@@ -261,7 +287,9 @@ class Launcher(Screen):
             if self.page==n:self.rect(x,76,90,5,G,r=1)
             self.hits.append((x,14,170,65,lambda n=n:self.go(n)))
         self.info=self.txt(1555,47,self.api.status[:26]+'    '+time.strftime('%H:%M'),20,W,'e')
+        if self.page==4:return self.store_view()
         if self.page==0:
+            if p:self.button(1190,735,347,'B   Free games',self.homebrew)
             self.txt(800,857,'← →   Browse       Enter / A   Play       H / Y   Favorite       F   Filter       P   Pair phone       I   Import       Tab   Menu',21,W,'center')
             return
         if self.page==1:
@@ -297,6 +325,6 @@ class Launcher(Screen):
         else:
             self.txt(44,164,'Console settings',54)
             self.txt(44,239,board()+'   /   '+self.api.status,22,M)
-            for n,(t,f) in enumerate([('P   Pair phone',self.api.pair),('W   Toggle hotspot',self.api.hotspot),('I   Import game',self.api.import_game),('B   Browse homebrew',self.homebrew),('A   Run setup',self.repair),('R   Refresh library',self.refresh),('Q   Exit to shell',self.root.destroy)]):
+            for n,(t,f) in enumerate([('P   Pair phone',self.api.pair),('W   Toggle hotspot',self.api.hotspot),('I   Import game',self.api.import_game),('B   Free games',self.homebrew),('A   Run setup',self.repair),('R   Refresh library',self.refresh),('Q   Exit to shell',self.root.destroy)]):
                 self.button(45+n%2*745,319+n//2*112,690,t,f)
             self.txt(45,842,'Esc   Home     /     Tab   Next section',23,M)

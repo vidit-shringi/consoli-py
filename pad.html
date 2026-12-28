@@ -26,17 +26,43 @@ main.flip .face{right:auto;left:4%}main.flip .dpad,main.flip #stick{left:auto;ri
 main[data-mode=classic] #stick{display:none}main[data-mode=classic] .dpad{top:34%;width:min(46vmin,23vw)}
 main[data-mode=psp] .dpad{width:min(28vmin,20vw)}main[data-mode=psp] #stick{width:min(46vmin,23vw)}
 @media(orientation:portrait){.face{width:45vw;top:68%}.face button{font-size:7vw}aside,main.flip aside{left:15%;width:70%;top:15%;height:29%}.dpad,main[data-mode] .dpad{width:35vw;top:47%}#stick,main[data-mode] #stick{width:35vw;bottom:3%}nav button,footer button,#options{font-size:3.6vw}.shoulder{height:9%}#options{width:32%;left:34%}#state{font-size:3.5vw}}
+
+[hidden]{display:none!important}
+#touchMode{color:#c0ff51;background:#151722;border:1px solid #a4cf50;font-size:3vmin;padding:1vmin 3vmin}
+#touchDialog{width:93vw;height:92dvh;padding:3vmin;overflow:hidden;background:#0e111a;border-color:#8265b1}
+#touchDialog[open]{display:flex;flex-direction:column;gap:2.6vmin}
+#touchDialog header,#touchDialog footer{display:flex;justify-content:space-between;align-items:center}
+#touchDialog header b{color:#bdff51;font-size:4vmin}#touchDialog footer button{width:49%;background:#232637;border:1px solid #575770;color:white;min-height:10vmin}
+#surfacePad,#surfacePad *{touch-action:none}
+#surfacePad{position:relative;display:grid;place-items:center;flex:1;border:1px solid #595673;border-radius:4vmin;background:radial-gradient(#414655 1px,transparent 1px) 0 0/16px 16px,#191d29;color:#d1d3e6;overflow:hidden}
+#surfacePad span{pointer-events:none;background:#191d29;padding:2vmin;line-height:1.8}
+#cursor{position:absolute;height:3.5vmin;width:3.5vmin;border-radius:50%;background:#c0ff51;box-shadow:0 0 4vmin #c0ff51;pointer-events:none;transform:translate(-50%,-50%);left:50%;top:50%}
+#shop{width:min(94vw,760px);font-size:clamp(14px,3vmin,20px)}
+#shop button{font-size:inherit}#shop p{font-size:.9em;color:#bbbdd2}
+#gamesList{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+#gamesList button{text-align:left;padding:14px;background:#222634;border:1px solid #494b5e;border-radius:14px;box-shadow:none}
+#gamesList small{display:block;color:#baff55;margin-top:5px}
+#shop header{display:flex;justify-content:space-between;align-items:center;color:#bcff55}
+#shop input{max-width:100%;font-size:16px}#shop details{margin-top:16px}
+@media(orientation:portrait){#touchDialog button,#touchMode,#surfacePad{font-size:4vmin}#touchDialog footer button{min-height:16vmin}}
 </style>
 <main id="surface"><button class="shoulder" data-k="L">L</button><button class="shoulder" data-k="R">R</button><button id="options">Layout ⚙</button>
 <div id="stick" aria-label="Analog joystick"><span></span></div>
 <section class="dpad"><i></i><button data-k=U>▲</button><i></i><button data-k=W>◀</button><i></i><button data-k=E>▶</button><i></i><button data-k=D>▼</button></section>
-<aside><strong>VISUTE</strong><p id=state>Connecting…</p><nav><button data-k=S>Select</button><button data-k=T>Start</button></nav><footer><button id=library>▣ Games</button><button id=wide>⛶ Fullscreen</button></footer></aside>
+<aside><strong>VISUTE</strong><p id=state>Connecting…</p><nav><button data-k=S>Select</button><button data-k=T>Start</button></nav><footer><button id=library>▣ Games</button><button id=wide>⛶ Fullscreen</button></footer><button id="touchMode" hidden>▱ Touchpad</button></aside>
 <section class="face"><i></i><button data-k=X style="--c:#60deff">X</button><i></i><button data-k=Y style="--c:#ffd558">Y</button><i></i><button data-k=A style="--c:#b4ff49">A</button><i></i><button data-k=B style="--c:#ff749a">B</button></section></main>
-<dialog style="background:#131a2c;color:white;border:1px solid #485776;border-radius:16px;max-width:90vw">
-<b>MY GAMES</b><p>Find creator-authorized downloads</p>
-<a style="color:#bdff51" target="_blank" rel="noreferrer" href="https://itch.io/games/free/tag-gameboy-rom">Game Boy ↗</a>　<a style="color:#bdff51" target="_blank" rel="noreferrer" href="https://itch.io/games/free/tag-gameboy-advance">GBA ↗</a>
-<p>Import an unpacked game, then a matching cover such as Game.gba and Game.jpg</p>
-<input type=file id=rom><p id=result></p><button style="font-size:3vmin;padding:1vmin 3vmin" onclick="this.closest('dialog').close()">Done</button></dialog>
+<dialog id="shop">
+<header>FREE GAMES <button onclick="this.closest('dialog').close()">Done</button></header>
+<p>Libretro · Homebrew & demos · Install directly on the Pi</p>
+<p id="result" role="status"></p>
+<div id="gamesList"></div>
+<details><summary>Import your own ROM or cover</summary><p>Choose an unpacked game or matching cover, such as Orbit.gba and Orbit.jpg.</p><input type=file id=rom></details>
+</dialog>
+<dialog id="touchDialog">
+<header><b>▱ Touchpad</b><output id="feedback">VISUTE</output><button id="backPad">Gamepad</button></header>
+<div id="surfacePad"><span>Slide to move · Tap to click<br>Two fingers to scroll</span><i hidden id="cursor"></i></div>
+<footer><button id="primary">Left click</button><button id="secondary">Right click</button></footer>
+</dialog>
 <dialog id="prefs"><strong>VISUTE</strong><label>Controls <select id="layout"><option value="pro">Arcade Pro</option><option value="classic">Classic • GBA / NES</option><option value="psp">Analog • PSP / N64</option></select></label><label><input type=checkbox id=flip> Swap left and right</label><label><input type=checkbox id=buzz> Vibration if available</label><button onclick="this.closest('dialog').close()">Done</button></dialog>
 <script>
 const el=id=>document.querySelector('#'+id),stickPad=el('stick'),surfaceEl=el('surface');
@@ -56,7 +82,27 @@ function tilt(e){
 }
 function center(){axis='';finger=null;stickPad.firstElementChild.style.transform=''}
 
-library.onclick=()=>document.querySelector('dialog').showModal();
+const samples=[{"id": "nova", "name": "Nova the Squirrel", "system": "NES"}, {"id": "bob", "name": "Bobl", "system": "NES"}, {"id": "space", "name": "Spacegulls", "system": "NES"}, {"id": "tobu", "name": "Tobu Tobu Girl", "system": "GB"}, {"id": "sheep", "name": "Sheep It Up", "system": "GB"}, {"id": "kaiju", "name": "KaijuFeeder", "system": "GB"}, {"id": "celeste", "name": "Celeste Classic", "system": "GBA"}, {"id": "bat", "name": "Super Bat Puncher \u2022 Demo", "system": "NES"}, {"id": "gun", "name": "Gunman Clive \u2022 Demo", "system": "GB"}];
+const shop=el('shop'),list=el('gamesList'),note=el('result');
+const requestGame=path=>fetch('/catalog'+path,{method:'POST',headers:{Authorization:'Bearer '+location.hash.slice(1)}})
+async function showGames(){
+ const rows=demo?samples:await (async()=>{const r=await requestGame('');if(!r.ok)throw Error();return r.json()})();
+ list.replaceChildren();
+ for(const item of rows){
+  const b=document.createElement('button'),small=document.createElement('small');
+  b.textContent=item.name;small.textContent=item.system+'   /   '+(item.installed?'Installed':'↓ Install free');
+  b.append(small);b.disabled=!!item.installed;list.append(b);
+  b.onclick=async()=>{
+   if(demo){note.textContent='Pair with the Pi to install.';return}
+   b.disabled=true;small.textContent='Downloading…';
+   try{const r=await requestGame('/'+encodeURIComponent(item.id));if(!r.ok)throw Error();note.textContent=await r.text();await showGames()}
+   catch{b.disabled=false;small.textContent='Retry';note.textContent='Reconnect to the Pi and try again.'}
+  }
+ }
+}
+library.onclick=async()=>{reset();shop.showModal();note.textContent=demo?'Preview only • pair to install':'';
+ try{await showGames()}catch{note.textContent='Scan the pairing code again.'}}
+
 rom.onchange=async()=>{
  const f=rom.files[0];if(!f)return;
  if(demo||!location.hash){result.textContent='Scan Phone on your Pi to import';return}
@@ -66,13 +112,42 @@ rom.onchange=async()=>{
 };
 
 const active=new Map(),statusEl=document.querySelector('#state'),demo=location.hash==='#demo';let socket;
+const touch=el('touchDialog'),zone=el('surfacePad'),hint=el('feedback'),dot=el('cursor'),toggle=el('touchMode');
+let paired=false,contacts=new Map(),tap=false,started=0,travel=0,scroll=0,px=.5,py=.5;
+function point(cmd){
+ if(demo){hint.textContent=cmd==='left'||cmd==='right'?cmd+' click':'Preview';return}
+ if(paired&&socket?.readyState===1&&socket.bufferedAmount<2048)socket.send('@'+cmd)
+}
+function clearTouch(){contacts.clear();tap=false;scroll=0}
+function pointerUI(visible){toggle.hidden=!visible;if(!visible&&touch.open)touch.close()}
+toggle.onclick=()=>{reset();hint.textContent=demo?'Preview':'Connected';dot.hidden=!demo;touch.showModal()}
+el('backPad').onclick=()=>touch.close();touch.onclose=clearTouch;
+el('primary').onclick=()=>point('left');el('secondary').onclick=()=>point('right')
+zone.onpointerdown=e=>{
+ zone.setPointerCapture(e.pointerId);contacts.set(e.pointerId,[e.clientX,e.clientY]);
+ tap=contacts.size===1;started=Date.now();travel=0;scroll=0
+}
+zone.onpointermove=e=>{
+ const p=contacts.get(e.pointerId);if(!p)return;
+ const x=e.clientX-p[0],y=e.clientY-p[1];contacts.set(e.pointerId,[e.clientX,e.clientY]);
+ travel+=Math.hypot(x,y);
+ if(contacts.size>1){scroll+=y/2;const n=Math.trunc(scroll/20);if(n){point('0,0,'+(-n));scroll-=n*20;hint.textContent='Scroll'}return}
+ if(tap&&travel<5)return;
+ tap=false;point(Math.round(x*2)+','+Math.round(y*2)+',0');
+ if(demo){px=Math.min(.98,Math.max(.02,px+x/zone.clientWidth));py=Math.min(.98,Math.max(.02,py+y/zone.clientHeight));dot.style.left=100*px+'%';dot.style.top=100*py+'%'}
+}
+zone.onpointerup=e=>{if(contacts.delete(e.pointerId)&&tap&&travel<5&&Date.now()-started<350)point('left');tap=false}
+zone.onpointercancel=clearTouch;
 function connect(){
- if(demo){statusEl.textContent='TOUCH DEMO';return}
+ if(demo){pointerUI(true);statusEl.textContent='TOUCH DEMO';return}
  if(!location.hash){statusEl.textContent='Scan the Pi QR';return}
  socket=new WebSocket('ws://'+location.host+'/play');
  socket.onopen=()=>socket.send(location.hash.slice(1));
- socket.onmessage=e=>statusEl.textContent=e.data;
- socket.onclose=()=>{statusEl.textContent='Offline · retrying';reset();setTimeout(connect,1800)}
+ socket.onmessage=e=>{
+ if(e.data==='TOUCHPAD'){pointerUI(paired);return}
+ paired=e.data==='P1 • CONNECTED';statusEl.textContent=e.data
+};
+ socket.onclose=()=>{paired=false;pointerUI(false);statusEl.textContent='Offline · retrying';reset();setTimeout(connect,1800)}
 }
 function send(){
  const keys=[...active.values()];
@@ -86,7 +161,7 @@ onpointerdown=e=>{
  if(e.target.dataset.k){e.target.setPointerCapture(e.pointerId);move(e)}}
 onpointermove=e=>{if(e.pointerId===finger)tilt(e);else if(active.has(e.pointerId))move(e)}
 onpointerup=onpointercancel=e=>{if(e.pointerId===finger)center();active.delete(e.pointerId);send()}
-function reset(){active.clear();center();send()}
+function reset(){clearTouch();active.clear();center();send()}
 onblur=reset;document.onvisibilitychange=reset;oncontextmenu=e=>e.preventDefault();
 wide.onclick=()=>document.documentElement.requestFullscreen?.().catch(()=>wide.textContent='Rotate phone');
 if(!document.documentElement.requestFullscreen)wide.hidden=true;

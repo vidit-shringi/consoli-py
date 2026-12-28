@@ -7,10 +7,12 @@ from aiohttp.test_utils import TestServer,TestClient
 for mod in ('qrcode','evdev','PIL.ImageTk','tkinter','PIL'):
     sys.modules[mod]=MagicMock()
 import console as c
+import catalog,io,zipfile
+from unittest.mock import patch
 async def test():
     c.device=MagicMock()
     app=web.Application()
-    app.add_routes([web.get('/play',c.play),web.post('/import',c.upload)])
+    app.add_routes([web.get('/play',c.play),web.post('/import',c.upload),web.post('/catalog',c.store),web.post('/catalog/{key}',c.store)])
     with tempfile.TemporaryDirectory() as tmp:
         c.games=Path(tmp)
         async with TestClient(TestServer(app)) as client:
@@ -19,9 +21,36 @@ async def test():
             ws=await client.ws_connect('/play',headers=h)
             await ws.send_str('wrong')
             assert (await ws.receive()).type==web.WSMsgType.CLOSE
+            c.mouse=MagicMock()
+            headers=dict(h,Authorization='Bearer '+c.token)
+            assert (await client.post('/catalog',headers=headers)).status==403
             ws=await client.ws_connect('/play',headers=h)
             await ws.send_str(c.token)
             assert 'CONNECTED' in (await ws.receive_str())
+            assert await ws.receive_str()=='TOUCHPAD'
+            await ws.send_str('@left')
+            await ws.send_str('@5,2,0')
+            await asyncio.sleep(.1)
+            assert [a.args[2] for a in c.mouse.write.call_args_list]==[1,0,5,2]
+            assert (await client.post('/catalog',headers=h)).status==403
+            assert (await client.post('/catalog/unknown',headers=headers)).status==404
+            rows=await (await client.post('/catalog',headers=headers)).json()
+            assert len(rows)==9
+            with patch.object(catalog,'fetch',return_value=b'NES\x1a'+bytes(16396)):
+                resp=await client.post('/catalog/nova',headers=headers)
+                assert 'Installed' in await resp.text()
+                assert catalog.installed(c.games,'nova')
+                assert catalog.install(c.games,'nova')=='Already installed'
+            with patch.object(catalog,'fetch',return_value=b'<html>oops'):
+                assert 'Invalid' in catalog.install(c.games,'bob')
+            archive=io.BytesIO()
+            gb=bytearray(32768)
+            gb[0x104:0x108]=bytes.fromhex('ceed6666')
+            gb[0x14d]=231
+            with zipfile.ZipFile(archive,'w') as z:z.writestr('../outside.gb',gb)
+            with patch.object(catalog,'fetch',return_value=archive.getvalue()):
+                assert 'Installed' in catalog.install(c.games,'tobu')
+                assert (c.games/'Tobu Tobu Girl.gb').exists()
             await ws.send_str('A|50,-100')
             await asyncio.sleep(.1)
             assert [a.args[2] for a in c.device.write.call_args_list[-2:]]==[16383,-32767]

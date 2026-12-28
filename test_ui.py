@@ -27,5 +27,8 @@ with tempfile.TemporaryDirectory() as d:
         launcher.key(k);root.update()
     assert len(launcher.favs)==1
     api.launch.assert_called_once()
+    launcher.key("b");root.update();assert launcher.page==4
+    launcher.key("down");assert launcher.pos==3
+    launcher.key("escape");assert launcher.page==0
     root.destroy()
     print('Wizard and launcher passed')

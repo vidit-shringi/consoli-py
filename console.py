@@ -1,4 +1,4 @@
-import queue
+import queue, catalog
 import tempfile, shutil, urllib.parse
 import asyncio, secrets, subprocess as sp, threading, pathlib, os, json, socket, ipaddress
 import tkinter as tk
@@ -39,6 +39,20 @@ def navigate(before,after):
 token=secrets.token_urlsafe(20)
 owner=None
 status='Starting receiver'
+mouse=None
+def pointer(data):
+    if mouse is None:return
+    fields=data[1:].split(',')
+    if fields==['left'] or fields==['right']:
+        btn=ec.BTN_LEFT if fields[0]=='left' else ec.BTN_RIGHT
+        for state in (1,0):mouse.write(ec.EV_KEY,btn,state);mouse.syn()
+    elif len(fields)==3:
+        try:dx,dy,w=map(int,fields)
+        except ValueError:return
+        for axis,value,cap in [(ec.REL_X,dx,180),(ec.REL_Y,dy,180),(ec.REL_WHEEL,w,4)]:
+            if value:mouse.write(ec.EV_REL,axis,max(-cap,min(cap,value)))
+        mouse.syn()
+
 async def play(req):
     global owner,status
     if req.headers.get('Origin')!='http://'+req.host or not ipaddress.ip_address(req.remote).is_private: raise web.HTTPForbidden()
@@ -49,6 +63,7 @@ async def play(req):
         if auth.type!=web.WSMsgType.TEXT or not secrets.compare_digest(auth.data.encode(),token.encode()) or owner: return ws
         owner=ws
         await ws.send_str('P1 • CONNECTED')
+        if mouse is not None:await ws.send_str('TOUCHPAD')
         status='Player 1 connected'
         held=''
         while not ws.closed:
@@ -57,6 +72,10 @@ async def play(req):
                 if held: apply(device,'');held=''
                 continue
             if m.type!=web.WSMsgType.TEXT: break
+            if m.data.startswith('@'):
+                if held:apply(device,'');held=''
+                pointer(m.data)
+                continue
             navigate(held,m.data)
             held=m.data
             apply(device,held)
@@ -105,14 +124,29 @@ async def upload(req):
         return web.Response(text='Imported • '+filename)
     finally: uploading=False
 
+async def store(req):
+    if (owner is None or owner.closed or not ipaddress.ip_address(req.remote).is_private
+        or req.headers.get('Origin')!='http://'+req.host
+        or not secrets.compare_digest(req.headers.get('Authorization','').encode(),('Bearer '+token).encode())):
+        raise web.HTTPForbidden()
+    key=req.match_info.get('key')
+    if key is None:return web.json_response(catalog.listing(games))
+    if key not in catalog.TITLES:raise web.HTTPNotFound()
+    result=await asyncio.to_thread(catalog.install,games,key)
+    refresh_needed.set()
+    return web.Response(text=result)
+
 async def page(req):
     return web.FileResponse(Path(__file__).with_name('pad.html'),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
 def listen():
-    global status,device
+    global status,device,mouse
     try:
         device=UInput({ec.EV_KEY:list(buttons.values()),ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]},name='VISUTE Pad')
+        try:
+            mouse=UInput({ec.EV_KEY:[ec.BTN_LEFT,ec.BTN_RIGHT],ec.EV_REL:[ec.REL_X,ec.REL_Y,ec.REL_WHEEL]},name='VISUTE Touchpad')
+        except OSError:mouse=None
         app=web.Application()
-        app.add_routes([web.get('/',page),web.get('/play',play),web.post('/import',upload)])
+        app.add_routes([web.get('/',page),web.get('/play',play),web.post('/import',upload),web.post('/catalog',store),web.post('/catalog/{key}',store)])
         status='Ready to pair'
         web.run_app(app,host='0.0.0.0',port=8787,handle_signals=False,print=None)
     except Exception as e: status='Receiver error • '+str(e)

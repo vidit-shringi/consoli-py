@@ -17,6 +17,12 @@ Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspber
 Get-FileHash .\VISUTE-arm64.img.xz -Algorithm SHA256
 ~~~
 
+## Preview 5 • Phone touchpad and free game browser
+
+Press P on the Pi and scan the code on a trusted local network. Once paired, tap Touchpad to move the Pi pointer. Tap to click, scroll with two fingers or use the separate left and right buttons. Gamepad switches back. The TV remains the display. Games with exclusive input can ignore the pointer. If Touchpad is absent, check the active user's uinput permissions and reconnect. A paired phone can control the local mouse. Keep the QR private, and exit the launcher to end the session.
+
+Choose Games on the phone or press B on the Pi keyboard to browse nine homebrew titles and demos from the [Libretro content directory](https://buildbot.libretro.com/assets/cores/). This built-in catalog loads no advertising scripts or external web pages. The Pi downloads only the selected fixed HTTPS path, checks size and ROM headers, and imports without replacing existing files. ZIP contents are read in memory without using archive paths. There are no publisher signatures or pinned content hashes. Availability depends on upstream files. Install the corresponding emulator via setup first. Download while the Pi has internet, then play offline. No files are downloaded from the public demo.
+
 ## Preview 4 • Arcade Pro and Aurora
 
 After pairing, tap X to open Library, B to return home, Y to favorite and A to play. Flick the stick or tap directions to browse. Use the keyboard for system settings and emulator exit. Layout offers mirrored controls, classic digital mode, a PSP / N64 layout and vibration when supported. Controls use a single pair of axes. Individual emulators may need mapping.
@@ -29,7 +35,7 @@ Home displays recently launched titles first and automatically matches local cov
 - Choose Phone, select the Pi's LAN address if prompted and scan the code with your camera. Allow access to your local network. Keep the controller tab open. One player per session. Use the keyboard to start a game and leave the emulator (RetroArch may require Esc twice).
 - For offline play after setup, choose Hotspot. This replaces the Wi-Fi connection and may share Ethernet. Scan the Wi-Fi QR first, stay connected without internet, press Esc and then choose Phone for the second QR. Choose Hotspot again to stop it. Requires NetworkManager privileges and an AP-capable radio. Use a trusted router if AP mode is unavailable.
 - The paired browser uses local HTTP and WebSocket on TCP 8787. The QR fragment contains a session secret. Anyone who sees it or observes unencrypted traffic could control the pad or upload files. Only use trusted networks. Never port-forward this service. Restart the console to rotate pairing. The Linux uinput interface is powerful and is granted to the active local seat. Keep untrusted applications off the Pi.
-- With internet, use Games on the phone or Homebrew on the Pi to visit creator listings. Choose a game licensed for your use that has a downloadable ROM. Extract archives first. Use Games to transfer over local Wi-Fi (up to 2 GiB, 1 GiB must remain free), or Import from mounted storage. The receiver rejects duplicates and executable extensions, but cannot validate content. Use trusted sources. Games are stored in ~/Games. If a USB drive is not mounted, use a phone or mount it from the shell.
+- With internet, use Games on the phone or Free games on the Pi. Choose a game licensed for your use that has a downloadable ROM. Extract archives first. Use Games to transfer over local Wi-Fi (up to 2 GiB, 1 GiB must remain free), or Import from mounted storage. The receiver rejects duplicates and executable extensions, but cannot validate content. Use trusted sources. Games are stored in ~/Games. If a USB drive is not mounted, use a phone or mount it from the shell.
 - The public demo does not connect to a Pi. To pair, use only the QR shown on the TV. If connection fails, check client isolation, phone Wi-Fi, and whether your VPN blocks local access.
 
 | Format | Requested emulator |
