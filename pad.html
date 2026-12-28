@@ -10,10 +10,30 @@ aside button,header button{font-size:2.8vmin;padding:2vmin;border-radius:3vmin}h
 section:last-child button{border-radius:50%;background:var(--c);color:#111528}
 b{color:#afff57;letter-spacing:.4em}p{font:2.5vmin monospace;color:#9ef9ff}
 @media(orientation:portrait){main{flex-wrap:wrap;align-content:center;gap:6vh}section{width:44vw}aside{order:-1;width:100%}button{font-size:6vmin}}
+
+body{background:radial-gradient(ellipse at center,#161523,#07080d 78%)}
+header{z-index:2;top:5%;width:94%;left:3%}strong{font:italic 1000 7vmin Arial;letter-spacing:-.05em}
+strong:before{content:"";display:inline-block;transform:skew(-33deg);width:8vmin;height:5vmin;background:linear-gradient(90deg,#bbff42 43%,transparent 43% 57%,#bbff42 57%);margin-right:2vmin}
+button{background:linear-gradient(160deg,#43434f,#23232d 63%,#14141d);border:1px solid #706d83;box-shadow:inset 0 .45vmin .5vmin #fff4,0 .75vmin #040309,0 1vmin #9555dc,0 1.4vmin 2vmin #7231c533}
+header button{width:24%;font:italic 900 6vmin Arial;border-radius:8vmin}
+main{box-sizing:border-box;padding-top:15vmin;justify-content:space-around}
+section{background:linear-gradient(155deg,#0b0913,#12101a);border:1px solid #8654ce;border-radius:50%;box-shadow:0 0 3vmin #722ad633,inset 0 0 2vmin black;gap:0;padding:2vmin;width:min(67vmin,34vw)}
+section:first-child{position:relative;isolation:isolate}
+section:first-child:before{content:"";position:absolute;inset:2vmin;background:linear-gradient(140deg,#393943,#16161c);clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);z-index:-1}
+section:first-child button{border:0;background:none;box-shadow:none;color:#cdcdd3}
+section:first-child button.on{background:#804bb6;color:#fff}
+section:last-child button{background:linear-gradient(170deg,#ffffff96,transparent 45%,#0002),var(--c);font:900 8vmin Arial;box-shadow:inset 0 1vmin 1vmin #fff8,inset 0 -1vmin 1vmin #0003,0 1vmin #020204,0 1.4vmin 2vmin #000}
+section:last-child button.on{filter:brightness(1.3);box-shadow:0 0 4vmin var(--c)}
+aside{width:27%}#state{font:600 3.4vmin system-ui;color:white;border-bottom:1px solid #62577e;padding-bottom:4vmin;margin:0 0 4vmin}
+#state:before{content:'● ';color:#bdff51}aside>button{width:45%;border-radius:8vmin;font-size:3.2vmin}button[data-k=T]{background:#bdff51;color:#0c0c13;box-shadow:0 0 3vmin #bfff5038}
+footer{margin-top:4vmin;padding-top:3vmin;border-top:1px solid #62577e;display:flex;justify-content:space-around}footer button{box-shadow:none;border:0;background:none;padding:0;font-size:2.7vmin}
+svg{display:block;width:6vmin;margin:auto;fill:none;stroke:#ba86ff;stroke-width:2}#wide svg{stroke:#54efff}
+dialog::backdrop{background:#050510dd}dialog{max-height:85dvh;touch-action:pan-y}
+@media(orientation:portrait){main{padding-top:12vmin}aside{width:75%}section{width:46vw}header button{width:20%}footer button{font-size:4vmin}}
 </style>
-<header><button data-k=L>L</button><button id="library" style="width:auto;color:#bdff51">◢ VISUTE　＋ Games</button><button data-k=R>R</button></header>
+<header><button data-k=L>L</button><strong>VISUTE</strong><button data-k=R>R</button></header>
 <main><section><i></i><button data-k=U>▲</button><i></i><button data-k=W>◀</button><i></i><button data-k=E>▶</button><i></i><button data-k=D>▼</button></section>
-<aside><p id=state>Connecting…</p><button data-k=S>Select</button> <button data-k=T>Start</button><p><button id=wide>⛶ Full screen</button></p></aside>
+<aside><p id=state>Connecting…</p><button data-k=S>Select</button> <button data-k=T>Start</button><footer><button id=library><svg viewBox="0 0 24 24"><path d="M2 5h8l3 3h9v12H2Z"/></svg>Games</button><button id=wide><svg viewBox="0 0 24 24"><path d="M3 9V3h6M3 3l6 6M15 3h6v6m0-6-6 6M3 15v6h6m-6 0 6-6m6 6h6v-6m0 6-6-6"/></svg>Fullscreen</button></footer></aside>
 <section><i></i><button data-k=X style="--c:#60deff">X</button><i></i><button data-k=Y style="--c:#ffd558">Y</button><i></i><button data-k=A style="--c:#b4ff49">A</button><i></i><button data-k=B style="--c:#ff749a">B</button></section></main>
 <dialog style="background:#131a2c;color:white;border:1px solid #485776;border-radius:16px;max-width:90vw">
 <b>MY GAMES</b><p>Find creator-authorized downloads</p>
