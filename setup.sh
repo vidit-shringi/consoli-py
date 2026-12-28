@@ -26,7 +26,7 @@ if [[ ! -e $donefile || $1 == repair ]]; then
     done
   fi
   sudo apt-get update
-  pkg xserver-xorg xinit xauth openbox python3-tk python3-aiohttp python3-evdev python3-qrcode python3-pil.imagetk retroarch libgl1-mesa-dri dbus-x11 fonts-dejavu-core x11-xserver-utils dnsmasq-base
+  pkg xserver-xorg xinit xauth openbox python3-tk python3-aiohttp python3-evdev python3-qrcode python3-pil.imagetk retroarch libgl1-mesa-dri dbus-x11 fonts-dejavu-core x11-xserver-utils dnsmasq-base polkitd alsa-utils
   for row in 'mgba GBA' 'gambatte Game_Boy_Color' 'nestopia NES' 'bsnes-mercury-performance SNES' 'genesisplusgx Mega_Drive' 'mupen64plus-next Nintendo_64'; do
     read -r core label <<< "$row"
     if ask "Add $label ($core)?"; then
