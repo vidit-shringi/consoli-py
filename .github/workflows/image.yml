@@ -7,6 +7,7 @@ permissions:
   contents: write
 jobs:
   image:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -22,13 +23,16 @@ jobs:
           node test_browser.cjs
           python3 test_boost.py
           bash test_shaders.sh
+          python3 package.py
+          python3 test_update.py
       - run: |
           bash build.sh arm64
           mv SHA256SUMS hashes64
           bash build.sh armhf
           cat hashes64 >> SHA256SUMS
+          sha256sum VISUTE-framework.zip visute.json >> SHA256SUMS
       - name: Publish verified build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest
+          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Framework updates available in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest

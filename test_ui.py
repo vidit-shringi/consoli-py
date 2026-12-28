@@ -29,6 +29,14 @@ with tempfile.TemporaryDirectory() as d:
     api.launch.assert_called_once()
     launcher.key("4");launcher.key("g");launcher.key("t");launcher.key("v");root.update()
     assert launcher.visual==dict(mode="Enhanced HD",speed=3,fps=True)
+    from unittest.mock import patch
+    import time
+    with patch.object(ui.updater,'check',return_value=None),patch.object(ui.messagebox,'showinfo') as notice:
+        launcher.key('u')
+        for i in range(100):
+            root.update();time.sleep(.01)
+            if notice.called:break
+        notice.assert_called_once()
     launcher.key("b");root.update();assert launcher.page==4
     launcher.key("down");assert launcher.pos==3
     launcher.key("escape");assert launcher.page==0

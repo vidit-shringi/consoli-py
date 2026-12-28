@@ -1,3 +1,4 @@
+import updater
 import pixelboost as boost
 import catalog,threading,queue
 """Shared TV canvas, keyboard setup wizard and VISUTE launcher."""
@@ -143,7 +144,7 @@ class Launcher(Screen):
     def __init__(self,root,api):
         super().__init__(root)
         self.api=api;self.data=load();self.page=0;self.pos=0;self.only=False
-        self.motion=0;self.remote=None;self.downloads=queue.Queue();self.notice="Select a title to install";self.downloading=False
+        self.checking=False;self.motion=0;self.remote=None;self.downloads=queue.Queue();self.notice="Select a title to install";self.downloading=False
         self.favs=set(self.data.get('favorites',[]));self.files=[]
         self.refresh();self.tick();self.poll()
     def refresh(self):
@@ -185,6 +186,29 @@ class Launcher(Screen):
         try:boost.cycle({'g':'mode','t':'speed','v':'fps'}[k])
         except OSError:messagebox.showerror('PixelBoost','Cannot save settings')
         self.draw()
+    def updates(self):
+        if self.checking:return
+        if self.downloading:
+            return messagebox.showinfo('VISUTE','Finish the game download first.')
+        self.checking=True;self.draw()
+        result=queue.Queue()
+        def worker():
+            try:result.put(updater.check())
+            except Exception as e:result.put(str(e))
+        def finish():
+            if result.empty():return self.root.after(120,finish)
+            data=result.get();self.checking=False
+            if self.page!=3:return
+            self.draw()
+            if isinstance(data,str):return messagebox.showerror('Update unavailable',data)
+            if data is None:return messagebox.showinfo('VISUTE','Your framework is up to date.')
+            tag=data['version']
+            if messagebox.askyesno('VISUTE framework update',f"Install {tag} from GitHub?\n\nVISUTE will restart. Games and saves stay in place. Reconnect your phone afterwards. You may be asked for your password.",default='no'):
+                try:(CONF/'update-request').write_text(tag+' '+data['sha256']+'\n')
+                except OSError as e:return messagebox.showerror('Update unavailable',str(e))
+                self.root.destroy()
+        threading.Thread(target=worker,daemon=True).start()
+        finish()
     def repair(self):
         if messagebox.askyesno('Setup','Exit to the console and start the setup wizard? Internet access is required.'):
             (CONF/'repair').touch();self.root.destroy()
@@ -222,6 +246,7 @@ class Launcher(Screen):
             self.pos=(self.pos+dict(left=-1,right=1,up=-3,down=3).get(k,0))%len(catalog.TITLES)
             return self.draw()
         if self.page==3:
+            if k=='u':return self.updates()
             if k in ('g','t','v'):return self.graphics(k)
             return {'a':self.repair,'r':self.refresh}.get(k,lambda:None)()
         if self.page==2:
@@ -338,4 +363,5 @@ class Launcher(Screen):
             self.txt(45,405,'Applies next launch   •   Hold ▶▶ to speed up   •   PSP uses its own speed settings',21,M)
             for n,(t,f) in enumerate([('P   Pair phone',self.api.pair),('W   Toggle hotspot',self.api.hotspot),('I   Import game',self.api.import_game),('B   Free games',self.homebrew),('A   Run setup',self.repair),('R   Refresh library',self.refresh),('V   RetroArch FPS   /   '+('On' if self.visual['fps'] else 'Off'),lambda:self.graphics('v')),('Q   Exit to shell',self.root.destroy)]):
                 self.button(45+n%2*745,455+n//2*90,690,t,f)
-            self.txt(45,842,'Esc   Home     /     Tab   Next section',23,M)
+            self.txt(45,842,'Esc   Home     /     '+updater.current(),23,M)
+            self.button(790,812,690,'Checking GitHub…' if self.checking else 'U   Check for updates',self.updates,True)

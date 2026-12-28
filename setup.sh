@@ -50,7 +50,21 @@ if [[ ! -e $donefile || $1 == repair || -e $HOME/.config/visute/repair ]]; then
   touch "$donefile"
   rm -f "$HOME/.config/visute/repair"
 fi
+request=$HOME/.config/visute/update-request
+rm -f "$request"
 startx /bin/bash /opt/visute/session.sh -- :0 vt1
+if [[ -f $request ]]; then
+  read -r tag digest < "$request"
+  rm -f "$request"
+  cd "$HOME"
+  if sudo /usr/bin/python3 -I /opt/visute/updater.py "$tag" "$digest"; then
+    echo "Restarting VISUTE. Reconnect your phone after launch."
+    sleep 2
+  else
+    read -rp "Press Enter to return to VISUTE." unused || true
+  fi
+  exec bash /opt/visute/setup.sh
+fi
 if [[ -e $HOME/.config/visute/repair ]]; then
   rm -f "$HOME/.config/visute/repair"
   exec bash /opt/visute/setup.sh repair

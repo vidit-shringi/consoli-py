@@ -22,12 +22,9 @@ sudo udevadm settle
 sudo mount "${loop}p2" "$root"
 sudo grep -q trixie "$root/etc/os-release"
 sudo mkdir -p "$root/opt/visute"
-sudo install -m644 boost.glsl boost*.glslp "$root/opt/visute/"
-for mode in ultra crt; do
-  { echo "#define ${mode^^}"; cat boost.glsl; } | sudo tee "$root/opt/visute/$mode.glsl" >/dev/null
-done
-sudo install -m644 session.sh setup.sh console.py ui.py catalog.py pixelboost.py pad.html systems.webp drift.webp "$root/opt/visute/"
-printf '%s\n' "${GITHUB_SHA:-local}" | sudo tee "$root/opt/visute/revision"
+if [[ -z ${GITHUB_ACTIONS:-} ]]; then python3 package.py; fi
+sudo unzip -qo VISUTE-framework.zip -d "$root/opt/visute"
+sudo chmod 644 "$root"/opt/visute/*
 sudo tee "$root/etc/profile.d/visute.sh" >/dev/null <<'PROFILE'
 if [ "$(tty 2>/dev/null)" = /dev/tty1 ] && [ "$(id -u)" = 1000 ] && [ -z "${DISPLAY:-}" ]; then
   bash /opt/visute/setup.sh
