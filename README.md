@@ -1,2 +1,55 @@
-# consoli-py
-VISUTE Pi Game Console • Raspberry Pi gaming with a local phone controller
+# VISUTE Pi Game Console
+
+[Download & setup](https://vidit-shringi.github.io/consoli-py/) · [Images & hashes](https://github.com/vidit-shringi/consoli-py/releases/latest) · [Touch demo](https://vidit-shringi.github.io/consoli-py/pad.html#demo)
+
+Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
+
+## Prepare a spare card
+
+1. Download VISUTE-arm64.img.xz for the Pi 4B. The armhf image, when listed, is experimental for 32-bit Pi computers. Low memory, missing Wi-Fi, older CPUs and package availability can limit features. No Pico support.
+2. Match the SHA256SUMS entry using PowerShell (example below). These are checksums, not independent signatures.
+3. Back up the card. Writing erases everything. Use Raspberry Pi Imager → Use custom → select the compressed image → select the correct spare card (16 GB or larger) → write and verify. Keep your Recalbox card intact.
+4. Plug in HDMI and keyboard. Use Ethernet on first boot if possible. Follow Raspberry Pi OS account creation and sign in as the first user on the local console. Standard Pi startup, resizing, localization and account prompts may appear before VISUTE.
+5. The VISUTE Gaming Console banner appears at console login. Check network status. If Wi-Fi is blocked, set the correct WLAN country under raspi-config localization options, then open Network settings to activate a connection. DNS, accurate time and outgoing HTTPS are needed for setup.
+6. Accept GUI installation. Choose cores individually. Allow time for APT and optionally Flathub. Enable automatic local login only on a trusted device. Without it, log in each boot. Do not unplug during installation.
+
+~~~powershell
+Get-FileHash .\VISUTE-arm64.img.xz -Algorithm SHA256
+~~~
+
+## Play
+
+- Use arrows and Enter in the library. Tab and Space activate tools. Esc closes a QR dialog. Exit returns to the shell. Shut down with sudo poweroff.
+- Choose Phone, select the Pi's LAN address if prompted and scan the code with your camera. Allow access to your local network. Keep the controller tab open. One player per session. Use the keyboard to start a game and leave the emulator (RetroArch may require Esc twice).
+- For offline play after setup, choose Hotspot. This replaces the Wi-Fi connection and may share Ethernet. Scan the Wi-Fi QR first, stay connected without internet, press Esc and then choose Phone for the second QR. Choose Hotspot again to stop it. Requires NetworkManager privileges and an AP-capable radio. Use a trusted router if AP mode is unavailable.
+- The paired browser uses local HTTP and WebSocket on TCP 8787. The QR fragment contains a session secret. Anyone who sees it or observes unencrypted traffic could control the pad or upload files. Only use trusted networks. Never port-forward this service. Restart the console to rotate pairing. The Linux uinput interface is powerful and is granted to the active local seat. Keep untrusted applications off the Pi.
+- With internet, use Games on the phone or Homebrew on the Pi to visit creator listings. Choose a game licensed for your use that has a downloadable ROM. Extract archives first. Use Games to transfer over local Wi-Fi (up to 2 GiB, 1 GiB must remain free), or Import from mounted storage. The receiver rejects duplicates and executable extensions, but cannot validate content. Use trusted sources. Games are stored in ~/Games. If a USB drive is not mounted, use a phone or mount it from the shell.
+- The public demo does not connect to a Pi. To pair, use only the QR shown on the TV. If connection fails, check client isolation, phone Wi-Fi, and whether your VPN blocks local access.
+
+| Format | Requested emulator |
+| --- | --- |
+| gba | mGBA |
+| gb, gbc | Gambatte |
+| nes | Nestopia |
+| sfc, smc | bsnes Mercury |
+| md, gen | Genesis Plus GX |
+| z64, n64, v64 | Mupen64Plus Next |
+| iso, cso, pbp | PPSSPP, ARM64 Flatpak |
+
+Cores are requested from the configured distribution repositories. Some packages may be unavailable. PPSSPP requires a compatible Flathub build and may require Settings → Controls → Control mapping. The phone exposes a digital pad, four face buttons, shoulders, Start and Select. No analog stick. Some games require additional controls. If RetroArch picks another pad, choose VISUTE Pad on port 1. Use a keyboard for menus.
+
+## Troubleshooting and build
+
+At the local shell run the following to repeat provisioning after network or package errors.
+
+~~~sh
+bash /opt/visute/setup.sh repair
+~~~
+
+If the receiver reports a permission issue, reboot and check /dev/uinput and the active local login. For a failed install inspect /var/log/apt/term.log. If the GUI cannot start, log in on another virtual console with Ctrl+Alt+F2. To disable automatic setup, move /etc/profile.d/visute.sh outside that directory with sudo. Restore your prior SD card for rollback.
+
+GitHub Actions runs build.sh using an Ubuntu runner with loop-device privileges. It checks upstream SHA256, installs the launcher and profile hook into the Linux partition, checks the filesystem, compresses and tests the archive. Launch manually with Actions → Build VISUTE → Run workflow. Local builds require Bash, curl, xz, Python 3, sudo, udev, util-linux and e2fsprogs on a disposable Linux host. Run bash build.sh arm64 or bash build.sh armhf in a clean checkout. The latest upstream base changes over time. See SHA256SUMS for the exact source URL. Each image embeds the application, compares it with the matching GitHub revision during setup and installs dependencies from package repositories. It does not run a moving remote script as root.
+
+Run python3 test_receiver.py with aiohttp installed to test the WebSocket and upload endpoints with a mock device. This does not exercise the kernel input driver, Tk display, audio, Wi-Fi, emulators or physical boot.
+
+[Upstream Raspberry Pi OS, archives and source information](https://www.raspberrypi.com/software/operating-systems/) · [Debian package sources](https://sources.debian.org/) · [PPSSPP](https://www.ppsspp.org/). Upstream software retains its own licenses. This is an independent project.
