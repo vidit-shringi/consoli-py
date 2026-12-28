@@ -29,7 +29,7 @@ def cycle(key):
     return change(key,values[(values.index(read()[key])+1)%len(values)])
 def config(d):
     mode=d['mode']
-    settings=dict(input_hold_fast_forward_btn=6,input_enable_hotkey_btn='nul',input_enable_hotkey='nul',
+    settings=dict(input_hold_fast_forward_btn=6,input_exit_emulator_btn=9,input_exit_emulator="escape",quit_press_twice=False,input_enable_hotkey_btn='nul',input_enable_hotkey='nul',
         fastforward_ratio=f"{d['speed']:.1f}",fps_show=d['fps'],video_force_aspect=True,
         video_scale_integer=False,video_smooth=mode!='Original',video_shader_enable=False,
         config_save_on_exit=False)

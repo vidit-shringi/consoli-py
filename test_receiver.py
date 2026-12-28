@@ -45,7 +45,20 @@ async def test():
             assert (await client.post('/catalog',headers=h)).status==403
             assert (await client.post('/catalog/unknown',headers=headers)).status==404
             rows=await (await client.post('/catalog',headers=headers)).json()
-            assert len(rows)==9
+            assert len(rows)==18 and sum(r['system']=='GBA' for r in rows)==10
+            for k in catalog.EXTRA:
+                assert catalog.source(k).startswith(catalog.HUB) and catalog.source(k).endswith('.gba')
+            c.in_game=True
+            c.keyboard=MagicMock()
+            for app in ['retroarch','flatpak','moonlight-qt']:
+                c.active_process=MagicMock(args=[app])
+                c.active_process.poll.side_effect=[None,0]
+                await ws.send_str('!home')
+                assert (await ws.receive_str()).startswith('!STREAM' if app=='moonlight-qt' else '!HOME')
+            assert [x.args[2] for x in c.device.write.call_args_list if x.args[1]==c.ec.BTN_MODE]==[1,0]
+            assert [x.args[2] for x in c.keyboard.write.call_args_list]==[1,1,0,0,1,1,1,1,0,0,0,0]
+            c.in_game=False;c.active_process=None
+            print('Paired Home, PSP shortcut and Moonlight disconnect passed')
             with patch.object(catalog,'fetch',return_value=b'NES\x1a'+bytes(16396)):
                 resp=await client.post('/catalog/nova',headers=headers)
                 assert 'Installed' in await resp.text()

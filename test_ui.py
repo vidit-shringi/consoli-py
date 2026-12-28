@@ -38,7 +38,9 @@ with tempfile.TemporaryDirectory() as d:
             if notice.called:break
         notice.assert_called_once()
     launcher.key("b");root.update();assert launcher.page==4
-    launcher.key("down");assert launcher.pos==3
+    launcher.key("next");root.update();assert launcher.pos==9
+    launcher.refresh();assert launcher.pos==9
+    launcher.key("prior");launcher.key("down");assert launcher.pos==3
     launcher.key("escape");assert launcher.page==0
     root.destroy()
     print('Wizard and launcher passed')

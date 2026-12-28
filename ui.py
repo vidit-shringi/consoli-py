@@ -149,14 +149,15 @@ class Launcher(Screen):
         self.refresh();self.tick();self.poll()
     def refresh(self):
         self.files=sorted((p for p in self.api.games.iterdir() if p.is_file() and p.suffix[1:].lower() in self.api.formats and (not self.only or p.name in self.favs)),key=lambda p:(self.data.get('recent',[self.data.get('last')]).index(p.name) if p.name in self.data.get('recent',[self.data.get('last')]) else 999,p.name.lower()))
-        self.pos=0;self.draw()
+        if self.page!=4:self.pos=0
+        self.draw()
     def save(self):
         self.data['favorites']=sorted(self.favs)
         tmp=CONF/'library.tmp';tmp.write_text(json.dumps(self.data));tmp.replace(CONF/'library.json')
     def poll(self):
         if hasattr(self.api,'events') and not self.api.events.empty():
             k=self.api.events.get_nowait()
-            if self.root.grab_current() is None and self.page<2 and (k!='return' or self.files):
+            if self.root.grab_current() is None and (self.page<2 or k=='escape') and (k!='return' or self.files):
                 self.key(k)
         self.root.after(40,self.poll)
     def tick(self):
@@ -173,7 +174,7 @@ class Launcher(Screen):
         if not self.files:return self.api.import_game()
         p=self.files[self.pos];self.api.launch(p)
         if self.api.played:
-            self.data['last']=p.name;self.data['recent']=([p.name]+[v for v in self.data.get('recent',[]) if v!=p.name])[:15];self.save();self.refresh()
+            self.data['last']=p.name;self.data['recent']=([p.name]+[v for v in self.data.get('recent',[]) if v!=p.name])[:15];self.save();self.go(0)
     def favorite(self):
         if self.files:
             self.favs.symmetric_difference_update([self.files[self.pos].name]);self.save()
@@ -212,7 +213,7 @@ class Launcher(Screen):
     def repair(self):
         if messagebox.askyesno('Setup','Exit to the console and start the setup wizard? Internet access is required.'):
             (CONF/'repair').touch();self.root.destroy()
-    def homebrew(self):self.go(4)
+    def homebrew(self):self.pos=0;self.go(4)
     def get_game(self,key):
         if self.downloading:return
         if catalog.installed(self.api.games,key):
@@ -221,15 +222,18 @@ class Launcher(Screen):
         threading.Thread(target=lambda:self.downloads.put(catalog.install(self.api.games,key)),daemon=True).start()
     def store_view(self):
         self.txt(44,156,'Free games',51)
-        self.txt(46,219,'LIBRETRO    /    HOMEBREW & DEMOS    /    INTERNET REQUIRED',22,G)
-        for n,item in enumerate(catalog.listing(self.api.games)):
+        page=self.pos//9
+        rows=catalog.listing(self.api.games)
+        self.txt(46,219,'LIBRETRO  +  HOMEBREW HUB    /    INTERNET REQUIRED',22,G)
+        self.button(1150,159,350,f'Next   /   {page+1} of {(len(rows)+8)//9}   →',lambda:self.key('next'))
+        for n,item in enumerate(rows[page*9:page*9+9]):
             x=43+n%3*509;y=270+n//3*136
-            self.rect(x,y,488,118,P,G if n==self.pos else '#444859')
+            self.rect(x,y,488,118,P,G if n==self.pos%9 else '#444859')
             self.txt(x+21,y+38,item['name'],23,W,limit=452)
             self.txt(x+21,y+82,item['system']+'    /    '+('Installed' if item['installed'] else '↓ Install free'),20,M if item['installed'] else G)
             self.hits.append((x,y,488,118,lambda k=item['id']:self.get_game(k)))
         self.txt(44,731,self.notice,25,W,limit=1460)
-        self.txt(44,844,'Arrows   Browse     Enter   Install     Esc   Home',22,M)
+        self.txt(44,844,'Arrows   Browse     PgDn   Next page     Enter   Install     Esc   Home',22,M)
         self.button(1200,808,350,'L   Library',lambda:self.go(1),True)
     def key(self,k):
         if k=='tab':return self.go((self.page+1)%4)
@@ -240,8 +244,11 @@ class Launcher(Screen):
         if k=='l':return self.go(1)
         if k=='w':return self.api.hotspot()
         if k=='b':return self.homebrew()
+        if k=='m':return self.api.stream()
         if k=='q':return self.root.destroy()
         if self.page==4:
+            if k in ('next','prior'):
+                self.pos=((self.pos//9+(1 if k=='next' else -1))%((len(catalog.TITLES)+8)//9))*9;return self.draw()
             if k in ('return','kp_enter'):return self.get_game(list(catalog.TITLES)[self.pos])
             self.pos=(self.pos+dict(left=-1,right=1,up=-3,down=3).get(k,0))%len(catalog.TITLES)
             return self.draw()
@@ -321,6 +328,7 @@ class Launcher(Screen):
         self.info=self.txt(1555,47,self.api.status[:26]+'    '+time.strftime('%H:%M'),20,W,'e')
         if self.page==4:return self.store_view()
         if self.page==0:
+            self.button(45,735,385,'M   PC streaming',self.api.stream)
             if p:self.button(1190,735,347,'B   Free games',self.homebrew)
             self.txt(800,857,'← →   Browse       Enter / A   Play       H / Y   Favorite       F   Filter       P   Pair phone       I   Import       Tab   Menu',21,W,'center')
             return

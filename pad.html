@@ -55,11 +55,12 @@ aside{gap:1.8vmin}
 #boostDialog{width:min(95vw,600px);font-size:clamp(14px,3.5vmin,20px)}
 #boostDialog p{font-size:.9em;color:#c6cad4}#boostDialog button,#boostDialog select{font-size:inherit}
 @media(orientation:portrait){#options{left:28%;width:21%}#boostOpen{left:50%;width:22%;font-size:3vmin}aside,main.flip aside{top:14%;height:33%;gap:1.1vmin}aside strong{display:none}#fast{min-height:7vmin}#touchMode{font-size:3vmin}footer button{min-height:6vmin}}
+ .actions{display:flex;gap:1.5vmin;width:90%}.actions button,.actions #fast{min-width:0;width:50%;font-size:3vmin;padding:0}#exitGame{background:#321a26;color:#ffb8c8;border-color:#ed708c}
 </style>
 <main id="surface"><button class="shoulder" data-k="L">L</button><button class="shoulder" data-k="R">R</button><button id="options">Layout ⚙</button><button id="boostOpen">PixelBoost</button>
 <div id="stick" aria-label="Analog joystick"><span></span></div>
 <section class="dpad"><i></i><button data-k=U>▲</button><i></i><button data-k=W>◀</button><i></i><button data-k=E>▶</button><i></i><button data-k=D>▼</button></section>
-<aside><strong>VISUTE</strong><p id=state>Connecting…</p><nav><button data-k=S>Select</button><button data-k=T>Start</button></nav><button id="fast" data-k="F" aria-label="Hold to fast-forward">▶▶ Hold</button><footer><button id=library>▣ Games</button><button id=wide>⛶ Fullscreen</button></footer><button id="touchMode" hidden>▱ Touchpad</button></aside>
+<aside><strong>VISUTE</strong><p id=state>Connecting…</p><nav><button data-k=S>Select</button><button data-k=T>Start</button></nav><div class="actions"><button id="exitGame">⌂ Exit</button><button id="fast" data-k="F" aria-label="Hold to fast-forward">▶▶ Hold</button></div><footer><button id=library>▣ Games</button><button id=wide>⛶ Fullscreen</button></footer><button id="touchMode" hidden>▱ Touchpad</button></aside>
 <section class="face"><i></i><button data-k=X style="--c:#60deff">X</button><i></i><button data-k=Y style="--c:#ffd558">Y</button><i></i><button data-k=A style="--c:#b4ff49">A</button><i></i><button data-k=B style="--c:#ff749a">B</button></section></main>
 <dialog id="boostDialog">
 <b style="color:#c0ff51">PIXELBOOST</b>
@@ -72,7 +73,7 @@ aside{gap:1.8vmin}
 </dialog>
 <dialog id="shop">
 <header>FREE GAMES <button onclick="this.closest('dialog').close()">Done</button></header>
-<p>Libretro · Homebrew & demos · Install directly on the Pi</p>
+<p>Homebrew Hub + Libretro · Games & demos · Install directly on the Pi</p>
 <p id="result" role="status"></p>
 <div id="gamesList"></div>
 <details><summary>Import your own ROM or cover</summary><p>Choose an unpacked game or matching cover, such as Orbit.gba and Orbit.jpg.</p><input type=file id=rom></details>
@@ -101,7 +102,7 @@ function tilt(e){
 }
 function center(){axis='';finger=null;stickPad.firstElementChild.style.transform=''}
 
-const samples=[{"id": "nova", "name": "Nova the Squirrel", "system": "NES"}, {"id": "bob", "name": "Bobl", "system": "NES"}, {"id": "space", "name": "Spacegulls", "system": "NES"}, {"id": "tobu", "name": "Tobu Tobu Girl", "system": "GB"}, {"id": "sheep", "name": "Sheep It Up", "system": "GB"}, {"id": "kaiju", "name": "KaijuFeeder", "system": "GB"}, {"id": "celeste", "name": "Celeste Classic", "system": "GBA"}, {"id": "bat", "name": "Super Bat Puncher \u2022 Demo", "system": "NES"}, {"id": "gun", "name": "Gunman Clive \u2022 Demo", "system": "GB"}];
+const samples=[{"id": "nova", "name": "Nova the Squirrel", "system": "NES"}, {"id": "bob", "name": "Bobl", "system": "NES"}, {"id": "space", "name": "Spacegulls", "system": "NES"}, {"id": "tobu", "name": "Tobu Tobu Girl", "system": "GB"}, {"id": "sheep", "name": "Sheep It Up", "system": "GB"}, {"id": "kaiju", "name": "KaijuFeeder", "system": "GB"}, {"id": "celeste", "name": "Celeste Classic", "system": "GBA"}, {"id": "bat", "name": "Super Bat Puncher \u2022 Demo", "system": "NES"}, {"id": "gun", "name": "Gunman Clive \u2022 Demo", "system": "GB"}, {"id": "attack-on-voxelburg", "name": "Attack on Voxelburg", "system": "GBA"}, {"id": "butano-fighter", "name": "Butano Fighter", "system": "GBA"}, {"id": "dippy0615_gba-grand-prix", "name": "GBA Grand Prix", "system": "GBA"}, {"id": "cyber-rush", "name": "Cyber Rush", "system": "GBA"}, {"id": "fighter19_ninja-tower", "name": "Ninja Tower", "system": "GBA"}, {"id": "coin-fall", "name": "Coin Fall", "system": "GBA"}, {"id": "camo-swan_english-tea-racing", "name": "English Tea Racing GBA", "system": "GBA"}, {"id": "edefelice_lander-advance", "name": "Lander Advance", "system": "GBA"}, {"id": "codename-b_gba-minesweeper-6d", "name": "GBA MINESWEEPER 6D", "system": "GBA"}];
 const shop=el('shop'),list=el('gamesList'),note=el('result');
 const requestGame=path=>fetch('/catalog'+path,{method:'POST',headers:{Authorization:'Bearer '+location.hash.slice(1)}})
 async function showGames(){
@@ -177,12 +178,19 @@ function changeBoost(k,v){
  else saved.textContent='Connect to your Pi first.'
 }
 quality.onchange=()=>changeBoost('mode',quality.value);rate.onchange=()=>changeBoost('speed',Number(rate.value));fps.onchange=()=>changeBoost('fps',fps.checked);
+el('exitGame').onclick=()=>{
+ reset();
+ if(demo){statusEl.textContent='EXIT • DEMO';return}
+ if(!paired||socket?.readyState!==1)return;
+ if(confirm('Exit to VISUTE Home? Save your progress first. For PC streaming, close the stream only.'))socket.send('!home')
+};
 function connect(){
  if(demo){pointerUI(true);statusEl.textContent='TOUCH DEMO';return}
  if(!location.hash){statusEl.textContent='Scan the Pi QR';return}
  socket=new WebSocket('ws://'+location.host+'/play');
  socket.onopen=()=>socket.send(location.hash.slice(1));
  socket.onmessage=e=>{
+ if(e.data.startsWith('!')){statusEl.textContent=e.data.slice(1);return}
  if(e.data.startsWith('#')){if(e.data==='#error')saved.textContent='Could not save.';else showBoost(JSON.parse(e.data.slice(1)));return}
  if(e.data==='TOUCHPAD'){pointerUI(paired);return}
  paired=e.data==='P1 • CONNECTED';statusEl.textContent=e.data

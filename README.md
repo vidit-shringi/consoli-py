@@ -4,6 +4,14 @@
 
 Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
 
+## Preview 8 · Exit, GBA and PC streaming
+
+Save your progress in-game first. Tap **⌂ Exit** on the paired gamepad and confirm. RetroArch uses the virtual pad's tenth button. The keyboard fallback is Esc. PPSSPP uses Alt+F4 in Openbox. Check the TV for prompts. VISUTE returns Home when the emulator closes. This does not force-kill a frozen emulator or create save states.
+
+Press **B** and **Page Down** for nine more GBA games. These download on demand from [Homebrew Hub](https://github.com/gbadev-org/games/tree/5959586dbc2faf0e4e60351bc5761242ebccae2d/entries). Each developer retains their own license. No commercial game downloads are included. Press I to import your own supported game files.
+
+For PC streaming, install [Moonlight Qt for Raspberry Pi](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-Raspberry-Pi-4) separately. Set up [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/) on a PC capable of playing your games. Keep both devices on the same private network. Press **M** on Home, choose your computer and enter the pairing PIN in Sunshine on the PC. Choose Desktop or an app. Try 720p and 30 FPS. Phone Exit sends Ctrl+Alt+Shift+Q to disconnect the stream. Close the Moonlight window on the Pi with Alt+F4 to return Home. The PC runs the games and may keep them running after disconnect. Gamepad mapping and hardware decoding are unverified.
+
 ## Framework updates
 
 On Preview 7 and later, close your game and connect to the internet. Press **4** for Settings and **U** for Check for updates. Confirm the offered version. Enter your password at the console if prompted. VISUTE restarts after installation. Press P to pair your phone again. The Raspberry Pi OS base and emulator packages are separate.
@@ -62,7 +70,7 @@ The phone sends a dedicated R2 input for fast-forward. If PPSSPP needs binding, 
 
 Press P on the Pi and scan the code on a trusted local network. Once paired, tap Touchpad to move the Pi pointer. Tap to click, scroll with two fingers or use the separate left and right buttons. Gamepad switches back. The TV remains the display. Games with exclusive input can ignore the pointer. If Touchpad is absent, check the active user's uinput permissions and reconnect. A paired phone can control the local mouse. Keep the QR private, and exit the launcher to end the session.
 
-Choose Games on the phone or press B on the Pi keyboard to browse nine homebrew titles and demos from the [Libretro content directory](https://buildbot.libretro.com/assets/cores/). This built-in catalog loads no advertising scripts or external web pages. The Pi downloads only the selected fixed HTTPS path, checks size and ROM headers, and imports without replacing existing files. ZIP contents are read in memory without using archive paths. There are no publisher signatures or pinned content hashes. Availability depends on upstream files. Install the corresponding emulator via setup first. Download while the Pi has internet, then play offline. No files are downloaded from the public demo.
+Choose Games on the phone or press B on the Pi keyboard to browse 18 homebrew titles and demos from Homebrew Hub and the [Libretro content directory](https://buildbot.libretro.com/assets/cores/). This built-in catalog loads no advertising scripts or external web pages. The Pi downloads only the selected fixed HTTPS path, checks size and ROM headers, and imports without replacing existing files. ZIP contents are read in memory without using archive paths. There are no publisher signatures or pinned content hashes. Availability depends on upstream files. Install the corresponding emulator via setup first. Download while the Pi has internet, then play offline. No files are downloaded from the public demo.
 
 ## Preview 4 • Arcade Pro and Aurora
 

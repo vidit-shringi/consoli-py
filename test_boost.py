@@ -12,6 +12,7 @@ with tempfile.TemporaryDirectory() as tmp:
             pb.change('speed',speed)
             d=pb.read()
             conf=pb.config(d)
+            assert 'input_exit_emulator_btn = "9"' in conf and 'quit_press_twice = "false"' in conf
             assert 'input_hold_fast_forward_btn = "6"' in conf
             assert f'fastforward_ratio = "{speed}.0"' in conf
             assert ('video_shader_enable = "true"' in conf)==(m in pb.MODES[2:])

@@ -27,6 +27,41 @@ def apply(pad,keys):
     pad.syn()
 events=queue.Queue(maxsize=4)
 in_game=False
+active_process=None
+keyboard=None
+def run_player(cmd):
+    global active_process
+    with sp.Popen(cmd) as proc:
+        active_process=proc
+        try:
+            if proc.wait():raise sp.CalledProcessError(proc.returncode,cmd)
+        finally:active_process=None
+
+async def exit_home():
+    proc=active_process
+    if not in_game or proc is None or proc.poll() is not None:
+        if not in_game and not events.full():events.put_nowait('escape')
+        return '!HOME'
+    # BTN_MODE is the tenth joystick button. Ordinary input packets cannot press it.
+    if proc.args[0]=='retroarch':
+        device.write(ec.EV_KEY,ec.BTN_MODE,1);device.syn()
+        try:await asyncio.sleep(.16)
+        finally:device.write(ec.EV_KEY,ec.BTN_MODE,0);device.syn()
+    elif keyboard is not None:
+        stream=proc.args[0]=='moonlight-qt'
+        keys=[ec.KEY_LEFTCTRL,ec.KEY_LEFTALT,ec.KEY_LEFTSHIFT,ec.KEY_Q] if stream else [ec.KEY_LEFTALT,ec.KEY_F4]
+        try:
+            for k in keys:keyboard.write(ec.EV_KEY,k,1);keyboard.syn()
+            await asyncio.sleep(.10)
+        finally:
+            for k in reversed(keys):keyboard.write(ec.EV_KEY,k,0);keyboard.syn()
+        if stream:return '!STREAM • CLOSE APP'
+    else:return '!USE KEYBOARD'
+    for _ in range(25):
+        if proc.poll() is not None:return '!HOME'
+        await asyncio.sleep(.1)
+    return '!CHECK TV • ALT+F4'
+
 def navigate(before,after):
     if in_game:return
     def state(s):
@@ -73,6 +108,11 @@ async def play(req):
                 if held: apply(device,'');held=''
                 continue
             if m.type!=web.WSMsgType.TEXT: break
+            if m.data=='!home':
+                apply(device,'');held=''
+                try:await ws.send_str(await exit_home())
+                except OSError:await ws.send_str('!USE KEYBOARD')
+                continue
             if m.data.startswith('#'):
                 if held:apply(device,'');held=''
                 try:
@@ -151,12 +191,15 @@ async def store(req):
 async def page(req):
     return web.FileResponse(Path(__file__).with_name('pad.html'),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
 def listen():
-    global status,device,mouse
+    global status,device,mouse,keyboard
     try:
-        device=UInput({ec.EV_KEY:list(buttons.values()),ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]},name='VISUTE Pad')
+        device=UInput({ec.EV_KEY:list(buttons.values())+[ec.BTN_MODE],ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]},name='VISUTE Pad')
         try:
             mouse=UInput({ec.EV_KEY:[ec.BTN_LEFT,ec.BTN_RIGHT],ec.EV_REL:[ec.REL_X,ec.REL_Y,ec.REL_WHEEL]},name='VISUTE Touchpad')
         except OSError:mouse=None
+        try:
+            keyboard=UInput({ec.EV_KEY:list(range(1,59))+[ec.KEY_F4]},name='VISUTE Shortcuts')
+        except OSError:keyboard=None
         app=web.Application()
         app.add_routes([web.get('/',page),web.get('/play',play),web.post('/import',upload),web.post('/catalog',store),web.post('/catalog/{key}',store)])
         status='Ready to pair'
@@ -165,6 +208,19 @@ def listen():
 def addresses():
     data=json.loads(sp.check_output(['ip','-j','-4','addr']))
     return [a['local'] for i in data for a in i['addr_info'] if a['scope']=='global' and ipaddress.ip_address(a['local']).is_private]
+def stream():
+    global in_game
+    if not shutil.which('moonlight-qt'):
+        return messagebox.showinfo('PC streaming','Install Moonlight Qt on this Pi and Sunshine on your gaming PC. See the PC streaming guide at vidit-shringi.github.io/consoli-py/.')
+    in_game=True
+    root.withdraw()
+    try:run_player(['moonlight-qt'])
+    except (OSError,sp.CalledProcessError) as e:messagebox.showerror('PC streaming',str(e))
+    finally:
+        in_game=False
+        root.deiconify();root.focus_force()
+        dashboard.go(0)
+
 def launch(p):
     global played,in_game
     played=False
@@ -188,12 +244,12 @@ def launch(p):
     try:
         if core!='psp' and d['mode'] in boost.MODES[2:]:
             cmd[2:2]=['--set-shader',str(Path(boost.__file__).with_name('boost'+str(boost.MODES.index(d['mode']))+'.glslp'))]
-        try:sp.run(cmd,check=True)
+        try:run_player(cmd)
         except sp.CalledProcessError:
             if '--set-shader' not in cmd or not messagebox.askyesno('PixelBoost','Game launch failed. Retry with Balanced graphics?'):raise
             del cmd[2:4]
             cfg.write_text(cfg.read_text().split('input_hold_fast_forward_btn')[0]+boost.config(dict(d,mode='Balanced')))
-            sp.run(cmd,check=True)
+            run_player(cmd)
         played=True
     except (OSError,sp.CalledProcessError) as e: messagebox.showerror('Launch failed',str(e))
     finally:
