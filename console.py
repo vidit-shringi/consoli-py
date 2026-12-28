@@ -1,3 +1,4 @@
+import pixelboost as boost
 import queue, catalog
 import tempfile, shutil, urllib.parse
 import asyncio, secrets, subprocess as sp, threading, pathlib, os, json, socket, ipaddress
@@ -12,7 +13,7 @@ Path=pathlib.Path
 games=Path.home()/'Games'
 formats={'gba':'mgba','gb':'gambatte','gbc':'gambatte','nes':'nestopia','sfc':'bsnes','smc':'bsnes','md':'genesis','gen':'genesis','z64':'mupen','n64':'mupen','v64':'mupen','iso':'psp','cso':'psp','pbp':'psp'}
 # Linux assigns joystick button indices by ascending key code.
-buttons=dict(zip('BAYXLRST',[304,305,307,308,310,311,314,315]))
+buttons=dict(zip('BAYXLRFST',[304,305,307,308,310,311,313,314,315]))
 axes={ec.ABS_X:('W','E'),ec.ABS_Y:('U','D')}
 def apply(pad,keys):
     keys,_,raw=keys.partition('|')
@@ -72,6 +73,17 @@ async def play(req):
                 if held: apply(device,'');held=''
                 continue
             if m.type!=web.WSMsgType.TEXT: break
+            if m.data.startswith('#'):
+                if held:apply(device,'');held=''
+                try:
+                    if m.data=='#get':d=boost.read()
+                    else:
+                        key,value=json.loads(m.data[1:])
+                        d=boost.change(key,value)
+                    await ws.send_str('#'+json.dumps(d))
+                except (ValueError,TypeError,OSError):
+                    await ws.send_str('#error')
+                continue
             if m.data.startswith('@'):
                 if held:apply(device,'');held=''
                 pointer(m.data)
@@ -157,17 +169,32 @@ def launch(p):
     global played,in_game
     played=False
     core=formats[p.suffix[1:].lower()]
+    d=boost.read()
     if core=='psp':
+        if d['mode']!='Balanced':
+            try:boost.psp(d)
+            except (OSError,UnicodeError):
+                messagebox.showwarning('PixelBoost','PSP settings unavailable. Using emulator settings.')
         cmd=['flatpak','run','--filesystem='+str(games)+':ro','org.ppsspp.PPSSPP',str(p)]
     else:
         lib=next(Path('/usr/lib').glob('*/libretro/*'+core+'*_libretro.so'),None)
         if not lib: return messagebox.showinfo('Missing core','Run setup in repair mode to install '+core)
         cfg=games.parent/'.config/visute/pad.cfg'
-        cfg.write_text('input_joypad_driver = "udev"\ninput_player1_joypad_index = "0"\ninput_player1_l_x_plus_axis = "+0"\ninput_player1_l_x_minus_axis = "-0"\ninput_player1_l_y_plus_axis = "+1"\ninput_player1_l_y_minus_axis = "-1"\n'+''.join(f'input_player1_{b}_btn = "{i}"\n' for i,b in enumerate('b a y x l r select start'.split()))+''.join(f'input_player1_{b}_axis = "{a}"\n' for b,a in zip('left right up down'.split(),['-0','+0','-1','+1'])))
+        cfg.write_text('input_joypad_driver = "udev"\ninput_player1_joypad_index = "0"\ninput_player1_l_x_plus_axis = "+0"\ninput_player1_l_x_minus_axis = "-0"\ninput_player1_l_y_plus_axis = "+1"\ninput_player1_l_y_minus_axis = "-1"\n'+''.join(f'input_player1_{b}_btn = "{i}"\n' for i,b in zip([0,1,2,3,4,5,7,8],'b a y x l r select start'.split()))+''.join(f'input_player1_{b}_axis = "{a}"\n' for b,a in zip('left right up down'.split(),['-0','+0','-1','+1'])))
+        with cfg.open('a') as out:out.write(boost.config(d))
         cmd=['retroarch','-f','--appendconfig',str(cfg),'-L',str(lib),str(p)]
     in_game=True
     root.withdraw()
-    try: sp.run(cmd,check=True);played=True
+    try:
+        if core!='psp' and d['mode'] in boost.MODES[2:]:
+            cmd[2:2]=['--set-shader',str(Path(boost.__file__).with_name('boost'+str(boost.MODES.index(d['mode']))+'.glslp'))]
+        try:sp.run(cmd,check=True)
+        except sp.CalledProcessError:
+            if '--set-shader' not in cmd or not messagebox.askyesno('PixelBoost','Game launch failed. Retry with Balanced graphics?'):raise
+            del cmd[2:4]
+            cfg.write_text(cfg.read_text().split('input_hold_fast_forward_btn')[0]+boost.config(dict(d,mode='Balanced')))
+            sp.run(cmd,check=True)
+        played=True
     except (OSError,sp.CalledProcessError) as e: messagebox.showerror('Launch failed',str(e))
     finally:
         while not events.empty():events.get_nowait()

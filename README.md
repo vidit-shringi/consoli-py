@@ -17,6 +17,22 @@ Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspber
 Get-FileHash .\VISUTE-arm64.img.xz -Algorithm SHA256
 ~~~
 
+## Preview 6 • PixelBoost and hold-to-fast-forward
+
+Open PixelBoost on the paired controller, or press 4 to open Pi Settings. G cycles graphics, T cycles RetroArch fast-forward limits (2×, 3×, 4×), and V toggles the RetroArch FPS counter. Changes are saved globally and applied on the next launch. Hold ▶▶ on the gamepad during play to accelerate. Release for normal speed. Actual speed depends on the core and available CPU/GPU performance.
+
+| Mode | RetroArch | PPSSPP |
+|---|---|---|
+| Original | Nearest-neighbor pixels | 1× |
+| Balanced (default) | Bilinear smoothing | Keep current resolution |
+| Enhanced HD | Sharp bilinear scaling | 2× |
+| Ultra | Directional smoothing | 2× |
+| Cinematic | Soft CRT scanlines and vignette | 2× |
+
+Try Enhanced HD for GBA. Use Balanced if the display driver or core cannot load the GLSL preset, or if performance suffers. The launcher offers a Balanced retry on a reported launch error. Filters operate at the display resolution and preserve aspect ratio. They cannot recover missing artwork. No forced HDMI mode or automatic FPS-based switching. RetroArch launch settings are temporary and saving config on exit is disabled for these launches.
+
+The phone sends a dedicated R2 input for fast-forward. If PPSSPP needs binding, open Settings → Controls → Control mapping → Fast-forward and hold ▶▶. PSP speed uses PPSSPP's settings. PPSSPP resolution changes target the default Linux Flatpak PSP/SYSTEM/ppsspp.ini. The first existing file is backed up next to it as ppsspp.ini.before-visute. Balanced leaves the current PSP resolution unchanged. Core or game-specific overrides may take precedence. Actual Pi performance is unverified.
+
 ## Preview 5 • Phone touchpad and free game browser
 
 Press P on the Pi and scan the code on a trusted local network. Once paired, tap Touchpad to move the Pi pointer. Tap to click, scroll with two fingers or use the separate left and right buttons. Gamepad switches back. The TV remains the display. Games with exclusive input can ignore the pointer. If Touchpad is absent, check the active user's uinput permissions and reconnect. A paired phone can control the local mouse. Keep the QR private, and exit the launcher to end the session.

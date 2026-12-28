@@ -1,3 +1,4 @@
+import pixelboost as boost
 import catalog,threading,queue
 """Shared TV canvas, keyboard setup wizard and VISUTE launcher."""
 import tkinter as tk
@@ -162,6 +163,7 @@ class Launcher(Screen):
             self.notice=self.downloads.get_nowait();self.downloading=False
             self.api.refresh_needed.set()
         if self.api.refresh_needed.is_set():self.api.refresh_needed.clear();self.refresh()
+        if self.page==3 and getattr(self,'visual',None)!=boost.read():self.draw()
         self.c.itemconfig(self.info,text=self.api.status[:26]+'    '+time.strftime('%H:%M'))
         self.root.after(1000,self.tick)
     def go(self,n):
@@ -179,6 +181,10 @@ class Launcher(Screen):
     def pick(self,n):
         if self.pos==n:return self.play()
         self.pos=n;self.draw()
+    def graphics(self,k):
+        try:boost.cycle({'g':'mode','t':'speed','v':'fps'}[k])
+        except OSError:messagebox.showerror('PixelBoost','Cannot save settings')
+        self.draw()
     def repair(self):
         if messagebox.askyesno('Setup','Exit to the console and start the setup wizard? Internet access is required.'):
             (CONF/'repair').touch();self.root.destroy()
@@ -216,6 +222,7 @@ class Launcher(Screen):
             self.pos=(self.pos+dict(left=-1,right=1,up=-3,down=3).get(k,0))%len(catalog.TITLES)
             return self.draw()
         if self.page==3:
+            if k in ('g','t','v'):return self.graphics(k)
             return {'a':self.repair,'r':self.refresh}.get(k,lambda:None)()
         if self.page==2:
             if k in ('return','a'):return self.repair()
@@ -325,6 +332,10 @@ class Launcher(Screen):
         else:
             self.txt(44,164,'Console settings',54)
             self.txt(44,239,board()+'   /   '+self.api.status,22,M)
-            for n,(t,f) in enumerate([('P   Pair phone',self.api.pair),('W   Toggle hotspot',self.api.hotspot),('I   Import game',self.api.import_game),('B   Free games',self.homebrew),('A   Run setup',self.repair),('R   Refresh library',self.refresh),('Q   Exit to shell',self.root.destroy)]):
-                self.button(45+n%2*745,319+n//2*112,690,t,f)
+            self.visual=boost.read()
+            self.button(45,305,690,'G   PixelBoost   /   '+self.visual['mode'],lambda:self.graphics('g'),True)
+            self.button(790,305,690,'T   Fast-forward limit   /   '+str(self.visual['speed'])+'×',lambda:self.graphics('t'))
+            self.txt(45,405,'Applies next launch   •   Hold ▶▶ to speed up   •   PSP uses its own speed settings',21,M)
+            for n,(t,f) in enumerate([('P   Pair phone',self.api.pair),('W   Toggle hotspot',self.api.hotspot),('I   Import game',self.api.import_game),('B   Free games',self.homebrew),('A   Run setup',self.repair),('R   Refresh library',self.refresh),('V   RetroArch FPS   /   '+('On' if self.visual['fps'] else 'Off'),lambda:self.graphics('v')),('Q   Exit to shell',self.root.destroy)]):
+                self.button(45+n%2*745,455+n//2*90,690,t,f)
             self.txt(45,842,'Esc   Home     /     Tab   Next section',23,M)

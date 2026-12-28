@@ -15,6 +15,7 @@ async def test():
     app.add_routes([web.get('/play',c.play),web.post('/import',c.upload),web.post('/catalog',c.store),web.post('/catalog/{key}',c.store)])
     with tempfile.TemporaryDirectory() as tmp:
         c.games=Path(tmp)
+        c.boost.ROOT=Path(tmp)/"test-settings"
         async with TestClient(TestServer(app)) as client:
             origin=str(client.make_url('/')).rstrip('/')
             h={'Origin':origin}
@@ -28,6 +29,15 @@ async def test():
             await ws.send_str(c.token)
             assert 'CONNECTED' in (await ws.receive_str())
             assert await ws.receive_str()=='TOUCHPAD'
+            await ws.send_str('#["mode","Enhanced HD"]')
+            assert "Enhanced HD" in await ws.receive_str()
+            await ws.send_str('#["speed",77]')
+            assert await ws.receive_str()=="#error"
+            await ws.send_str("FA")
+            await asyncio.sleep(.1)
+            assert any(a.args[1:]==(313,1) for a in c.device.write.call_args_list)
+            await asyncio.sleep(.7)
+            assert [a.args[2] for a in c.device.write.call_args_list if a.args[1]==313][-1]==0
             await ws.send_str('@left')
             await ws.send_str('@5,2,0')
             await asyncio.sleep(.1)

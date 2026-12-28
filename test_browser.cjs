@@ -31,3 +31,17 @@ touchArea.onpointerdown(ptr(2,20,10));touchArea.onpointermove(ptr(2,20,50));touc
 assert.equal(sent.at(-1),'@0,0,-1')
 els['#secondary'].onclick();assert.equal(sent.at(-1),'@right')
 console.log('Touchpad pairing, move, click, right click and scrolling passed')
+const ff={dataset:{k:'F'},setPointerCapture(){}}
+ctx.document.elementFromPoint=x=>x===2?ff:a
+ctx.onpointerdown({target:ff,pointerId:10,clientX:2})
+ctx.onpointerdown({target:a,pointerId:11,clientX:1})
+assert.equal(sent.at(-1),'FA')
+ctx.onpointerup({pointerId:10})
+assert.equal(sent.at(-1),'A')
+ctx.onblur()
+assert.equal(sent.at(-1),'')
+ctx.ws.onmessage({data:'#{"mode":"Ultra","speed":3,"fps":true}'})
+assert.equal(els['#quality'].value,'Ultra')
+els['#rate'].value='4';els['#rate'].onchange()
+assert.equal(sent.at(-1),'#["speed",4]')
+console.log('Hold fast-forward, independent release and PixelBoost controls passed')
