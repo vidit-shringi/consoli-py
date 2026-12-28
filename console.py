@@ -1,0 +1,144 @@
+import asyncio, secrets, subprocess as sp, threading, pathlib, os, json, socket, ipaddress
+import tkinter as tk
+from tkinter import filedialog, messagebox
+from aiohttp import web
+import qrcode
+from PIL import ImageTk
+from evdev import UInput, AbsInfo, ecodes as ec
+
+Path=pathlib.Path
+games=Path.home()/'Games'
+formats={'gba':'mgba','gb':'gambatte','gbc':'gambatte','nes':'nestopia','sfc':'bsnes','smc':'bsnes','md':'genesis','gen':'genesis','z64':'mupen','n64':'mupen','v64':'mupen','iso':'psp','cso':'psp','pbp':'psp'}
+# Linux assigns joystick button indices by ascending key code.
+buttons=dict(zip('BAYXL RST'.replace(' ',''),[304,305,307,308,310,311,314,315]))
+axes={ec.ABS_X:('W','E'),ec.ABS_Y:('U','D')}
+def apply(pad,keys):
+    for k,n in buttons.items(): pad.write(ec.EV_KEY,n,int(k in keys))
+    for n,(a,b) in axes.items(): pad.write(ec.EV_ABS,n,32767*((b in keys)-(a in keys)))
+    pad.syn()
+token=secrets.token_urlsafe(20)
+owner=None
+status='Starting receiver'
+async def play(req):
+    global owner,status
+    if req.headers.get('Origin')!='http://'+req.host or not ipaddress.ip_address(req.remote).is_private: raise web.HTTPForbidden()
+    ws=web.WebSocketResponse(max_msg_size=100,heartbeat=8)
+    await ws.prepare(req)
+    try:
+        auth=await ws.receive(timeout=5)
+        if auth.type!=web.WSMsgType.TEXT or not secrets.compare_digest(auth.data.encode(),token.encode()) or owner: return ws
+        owner=ws
+        await ws.send_str('P1 • CONNECTED')
+        status='Player 1 connected'
+        held=''
+        while not ws.closed:
+            try: m=await ws.receive(timeout=.65 if held else 30)
+            except asyncio.TimeoutError:
+                if held: apply(device,'');held=''
+                continue
+            if m.type!=web.WSMsgType.TEXT: break
+            held=m.data
+            apply(device,held)
+    except (asyncio.TimeoutError,ConnectionError): pass
+    finally:
+        if owner is ws:
+            apply(device,'');owner=None;status='Ready to pair'
+        await ws.close()
+    return ws
+async def page(req):
+    return web.FileResponse(Path(__file__).with_name('pad.html'),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'})
+def listen():
+    global status,device
+    try:
+        device=UInput({ec.EV_KEY:list(buttons.values()),ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]},name='VISUTE Pad')
+        app=web.Application()
+        app.add_routes([web.get('/',page),web.get('/play',play)])
+        status='Ready to pair'
+        web.run_app(app,host='0.0.0.0',port=8787,handle_signals=False,print=None)
+    except Exception as e: status='Receiver error • '+str(e)
+def addresses():
+    data=json.loads(sp.check_output(['ip','-j','-4','addr']))
+    return [a['local'] for i in data for a in i['addr_info'] if a['scope']=='global' and ipaddress.ip_address(a['local']).is_private]
+def launch(p):
+    core=formats[p.suffix[1:].lower()]
+    if core=='psp':
+        cmd=['flatpak','run','--filesystem='+str(games)+':ro','org.ppsspp.PPSSPP',str(p)]
+    else:
+        lib=next(Path('/usr/lib').glob('*/libretro/*'+core+'*_libretro.so'),None)
+        if not lib: return messagebox.showinfo('Missing core','Run setup in repair mode to install '+core)
+        cfg=games.parent/'.config/visute/pad.cfg'
+        cfg.write_text('input_joypad_driver = "udev"\ninput_player1_joypad_index = "0"\n'+''.join(f'input_player1_{b}_btn = "{i}"\n' for i,b in enumerate('b a y x l r select start'.split()))+''.join(f'input_player1_{b}_axis = "{a}"\n' for b,a in zip('left right up down'.split(),['-0','+0','-1','+1'])))
+        cmd=['retroarch','-f','--appendconfig',str(cfg),'-L',str(lib),str(p)]
+    root.withdraw()
+    try: sp.run(cmd,check=True)
+    except (OSError,sp.CalledProcessError) as e: messagebox.showerror('Launch failed',str(e))
+    finally: root.deiconify();root.focus_force()
+bg='#090e1c';fg='#f2f6ff';lime='#bdff51';panel='#192339'
+def label(parent,s,size,color=fg):
+    return tk.Label(parent,text=s,font=('DejaVu Sans',size,'bold'),bg=bg,fg=color)
+def action(parent,s,fn):
+    b=tk.Button(parent,text=s,command=fn,font=('DejaVu Sans',12,'bold'),bg=panel,fg=fg,activebackground=lime,activeforeground=bg,relief='flat',padx=14,pady=10)
+    b.bind('<Return>',lambda e:b.invoke())
+    b.pack(side='left',padx=4)
+    return b
+def qr(url,title):
+    w=tk.Toplevel(root,bg=bg)
+    w.title(title)
+    img=ImageTk.PhotoImage(qrcode.make(url,box_size=6).get_image())
+    lab=tk.Label(w,image=img);lab.image=img;lab.pack(padx=24,pady=12)
+    label(w,title,13).pack(pady=8)
+    w.bind('<Escape>',lambda e:w.destroy());w.focus_force();w.grab_set()
+def pair():
+    ips=addresses()
+    if not ips: return messagebox.showinfo('Phone','Connect to Wi-Fi, Ethernet or start the hotspot.')
+    for ip in sorted(ips,key=lambda a:a.startswith('10.42.'),reverse=True):
+        if len(ips)==1 or messagebox.askyesno('Choose network','Pair using '+ip+'?'):
+            qr(f'http://{ip}:8787/#{token}',ip+'   •   Scan with phone   /   Esc to close');break
+def hotspot():
+    name='VISUTE-Play'
+    if name in sp.getoutput('nmcli -g NAME connection show --active').splitlines():
+        if messagebox.askyesno('Offline','Stop VISUTE hotspot?'):
+            sp.run(['nmcli','connection','down',name])
+            sp.run(['nmcli','connection','delete',name])
+        return
+    if not messagebox.askyesno('Offline play','Switch off the current Wi-Fi connection and create a shared hotspot? Ethernet may be shared.'):return
+    pw=secrets.token_hex(8)
+    try:
+        sp.run(['nmcli','device','wifi','hotspot','con-name',name,'ssid',name,'password',pw],check=True)
+        qr(f'WIFI:T:WPA;S:{name};P:{pw};;',name+'   /   '+pw+'   •   Then choose Phone')
+    except sp.CalledProcessError: messagebox.showerror('Wi-Fi','Check wireless country, NetworkManager permissions and AP support.')
+def refresh():
+    global files
+    files=sorted(p for p in games.iterdir() if p.suffix[1:].lower() in formats and p.is_file())
+    box.delete(0,'end')
+    for p in files: box.insert('end','  ▶    '+p.stem+'     /     '+p.suffix[1:].upper())
+    if not files: box.insert('end','  +    Import a game to start')
+    box.selection_set(0);box.focus_set()
+def import_game():
+    import shutil
+    f=filedialog.askopenfilename(title='Choose an unpacked game from local storage or USB')
+    if not f:return
+    p=Path(f)
+    if p.suffix[1:].lower() not in formats: return messagebox.showinfo('Unsupported format','Choose '+', '.join(formats))
+    dest=games/p.name
+    if dest.exists(): return messagebox.showinfo('Already imported',p.name)
+    try: shutil.copyfile(p,dest);refresh()
+    except OSError as e: dest.unlink(missing_ok=True);messagebox.showerror('Import failed',str(e))
+def start():
+    if not files: import_game()
+    elif box.curselection(): launch(files[box.curselection()[0]])
+def tick():
+    line.config(text=status);root.after(1000,tick)
+if __name__=='__main__':
+    threading.Thread(target=listen,daemon=True).start()
+    root=tk.Tk();root.configure(bg=bg);root.attributes('-fullscreen',True)
+    label(root,'◢  V I S U T E    /    GAMING CONSOLE',16,lime).pack(anchor='w',padx=32,pady=24)
+    line=label(root,'',12,'#60e4ff');line.pack(anchor='e',padx=32)
+    label(root,'Your games',30).pack(anchor='w',padx=32,pady=16)
+    bar=tk.Frame(root,bg=bg);bar.pack(side='bottom',pady=20)
+    for title,fn in [('▶  Play',start),('+  Import',import_game),('◇  Homebrew',lambda:qr('https://itch.io/games/free/tag-gameboy-rom','Download on phone • Transfer via USB')),('▣  Phone',pair),('◉  Hotspot',hotspot),('Exit',root.destroy)]:action(bar,title,fn)
+    label(root,'↑ ↓   Browse      Enter   Play      Tab   Tools      Esc   Close dialog',11,'#8290ae').pack(side='bottom')
+    box=tk.Listbox(root,bg=panel,fg=fg,font=('DejaVu Sans',18),selectbackground=lime,selectforeground=bg,bd=0,highlightthickness=0,exportselection=False)
+    box.pack(fill='both',expand=True,padx=32,pady=20)
+    box.bind('<Return>',lambda e:start());box.bind('<Double-1>',lambda e:start())
+    refresh();tick();root.mainloop()
