@@ -81,3 +81,14 @@ GitHub Actions runs build.sh using an Ubuntu runner with loop-device privileges.
 Run python3 test_receiver.py with aiohttp installed to test the WebSocket and upload endpoints with a mock device. This does not exercise the kernel input driver, Tk display, audio, Wi-Fi, emulators or physical boot.
 
 [Upstream Raspberry Pi OS, archives and source information](https://www.raspberrypi.com/software/operating-systems/) · [Debian package sources](https://sources.debian.org/) · [PPSSPP](https://www.ppsspp.org/). Upstream software retains its own licenses. This is an independent project.
+
+## Update an older VISUTE preview to Preview 6
+
+For an installed VISUTE Trixie preview only. Back up games and saves first. Quit the emulator, press Q in the launcher to reach the shell, connect to the internet and run as the usual Pi user.
+
+~~~bash
+cd ~
+curl -fSL https://vidit-shringi.github.io/consoli-py/update6.sh -o update6.sh && bash update6.sh
+~~~
+
+After the success message, run `sudo reboot`. Reopen the controller using the Pi pairing screen. This replaces /opt/visute with the Preview 6 launcher and keeps the previous directory under the printed backup name. Custom changes in the old launcher directory stay in that backup. Files under Games and emulator saves are left in place. The script verifies downloaded application files against embedded checksums and may ask to install missing Python packages. It does not upgrade the base OS or migrate other distributions. Tested in a simulated installation only.
