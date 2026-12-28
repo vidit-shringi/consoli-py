@@ -11,11 +11,25 @@ section:last-child button{border-radius:50%;background:var(--c);color:#111528}
 b{color:#afff57;letter-spacing:.4em}p{font:2.5vmin monospace;color:#9ef9ff}
 @media(orientation:portrait){main{flex-wrap:wrap;align-content:center;gap:6vh}section{width:44vw}aside{order:-1;width:100%}button{font-size:6vmin}}
 </style>
-<header><button data-k=L>L</button><b>◢ VISUTE</b><button data-k=R>R</button></header>
+<header><button data-k=L>L</button><button id="library" style="width:auto;color:#bdff51">◢ VISUTE　＋ Games</button><button data-k=R>R</button></header>
 <main><section><i></i><button data-k=U>▲</button><i></i><button data-k=W>◀</button><i></i><button data-k=E>▶</button><i></i><button data-k=D>▼</button></section>
 <aside><p id=state>Connecting…</p><button data-k=S>Select</button> <button data-k=T>Start</button><p><button id=wide>⛶ Full screen</button></p></aside>
 <section><i></i><button data-k=X style="--c:#60deff">X</button><i></i><button data-k=Y style="--c:#ffd558">Y</button><i></i><button data-k=A style="--c:#b4ff49">A</button><i></i><button data-k=B style="--c:#ff749a">B</button></section></main>
+<dialog style="background:#131a2c;color:white;border:1px solid #485776;border-radius:16px;max-width:90vw">
+<b>MY GAMES</b><p>Find creator-authorized downloads</p>
+<a style="color:#bdff51" target="_blank" rel="noreferrer" href="https://itch.io/games/free/tag-gameboy-rom">Game Boy ↗</a>　<a style="color:#bdff51" target="_blank" rel="noreferrer" href="https://itch.io/games/free/tag-gameboy-advance">GBA ↗</a>
+<p>Unzip your ROM before importing</p>
+<input type=file id=rom><p id=result></p><button style="font-size:3vmin;padding:1vmin 3vmin" onclick="this.closest('dialog').close()">Done</button></dialog>
 <script>
+library.onclick=()=>document.querySelector('dialog').showModal();
+rom.onchange=async()=>{
+ const f=rom.files[0];if(!f)return;
+ if(demo||!location.hash){result.textContent='Scan Phone on your Pi to import';return}
+ result.textContent='Sending to your Pi…';rom.disabled=true;
+ try{const r=await fetch('/import?name='+encodeURIComponent(f.name),{method:'POST',body:f,headers:{Authorization:'Bearer '+location.hash.slice(1)}});result.textContent=await r.text()}catch{result.textContent='Transfer failed. Check Wi-Fi.'}
+ finally{rom.disabled=false;rom.value=''}
+};
+
 const active=new Map(),statusEl=document.querySelector('#state'),demo=location.hash==='#demo';let socket;
 function connect(){
  if(demo){statusEl.textContent='TOUCH DEMO';return}
