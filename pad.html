@@ -56,12 +56,45 @@ aside{gap:1.8vmin}
 #boostDialog p{font-size:.9em;color:#c6cad4}#boostDialog button,#boostDialog select{font-size:inherit}
 @media(orientation:portrait){#options{left:28%;width:21%}#boostOpen{left:50%;width:22%;font-size:3vmin}aside,main.flip aside{top:14%;height:33%;gap:1.1vmin}aside strong{display:none}#fast{min-height:7vmin}#touchMode{font-size:3vmin}footer button{min-height:6vmin}}
  .actions{display:flex;gap:1.5vmin;width:90%}.actions button,.actions #fast{min-width:0;width:50%;font-size:3vmin;padding:0}#exitGame{background:#321a26;color:#ffb8c8;border-color:#ed708c}
+.gta{display:none}
+main[data-mode=gta]{border-color:#ef699f;background:radial-gradient(ellipse at 50% 0,#371d39,transparent 62%),#0b101b}
+main[data-mode=gta] .gta{display:flex;align-items:center;justify-content:center}
+main[data-mode=gta] .shoulder{width:12%;font-size:4vmin}
+main[data-mode=gta] [data-k=L]{left:2%}main[data-mode=gta] [data-k=R]{right:2%}
+.trigger{position:absolute;top:2%;width:12%;height:12%;color:#7ae5ff;border-color:#7ae5ff}
+[data-k=N]{left:15%}[data-k=P]{right:15%}
+main[data-mode=gta] aside{left:34%;width:32%;top:20%;height:62%}
+main[data-mode=gta] strong,main[data-mode=gta] #fast{display:none}
+main[data-mode=gta] #exitGame{width:100%;min-height:8vmin}
+main[data-mode=gta] #stick,#camera{width:min(36vmin,27vw);bottom:4%;aspect-ratio:1}
+main[data-mode=gta] #stick{left:4%;right:auto}
+#camera{position:absolute;right:4%;border-radius:50%;background:radial-gradient(#181926 50%,#10131b 65%,#ff87bc 67%,#03060b 70%);box-shadow:0 0 2vmin #ff71ae55}
+#camera span{pointer-events:none;position:absolute;inset:19%;border-radius:50%;background:linear-gradient(150deg,#57374b,#18151d);border:.5vmin solid #100d12}
+#camera span:after,main[data-mode=gta] #stick span:after{position:absolute;inset:0;display:grid;place-items:center;content:"LOOK";color:#ff98c0;font-size:2.4vmin}
+main[data-mode=gta] #stick span:after{content:"MOVE";color:#c0ff51}
+main[data-mode=gta] .face,main[data-mode=gta] .dpad{top:35%;transform:translateY(-50%);width:min(37vmin,26vw)}
+main[data-mode=gta] .dpad{left:5%;right:auto}main[data-mode=gta] .face{right:5%;left:auto}
+main[data-mode=gta] .face button{font-size:0}
+main[data-mode=gta] .face button:after{font-size:5vmin;content:attr(data-xbox)}
+.clicks{position:absolute;bottom:4%;width:28%;left:36%;gap:2vmin}
+.clicks button{width:45%;height:9vmin}
+#space{display:block;color:#7ae5ff;margin:1em auto;font-size:.88em}
+@media(orientation:portrait){
+main[data-mode=gta] aside{left:16%;width:68%;top:15%;height:28%}
+main[data-mode=gta] .face,main[data-mode=gta] .dpad{top:57%;width:min(38vw,23vh)}
+main[data-mode=gta] #stick,#camera{width:min(40vw,25vh);bottom:5%}
+main[data-mode=gta] .clicks{bottom:1%;width:34%;left:33%}
+main[data-mode=gta] .shoulder,.trigger{height:9%}
+}
 </style>
 <main id="surface"><button class="shoulder" data-k="L">L</button><button class="shoulder" data-k="R">R</button><button id="options">Layout ⚙</button><button id="boostOpen">PixelBoost</button>
+<button class="gta trigger" data-k=N>LT</button><button class="gta trigger" data-k=P>RT</button>
+<div id="camera" class="gta" aria-label="Camera joystick"><span></span></div>
+<div class="gta clicks"><button data-k=J>L3</button><button data-k=K>R3</button></div>
 <div id="stick" aria-label="Analog joystick"><span></span></div>
 <section class="dpad"><i></i><button data-k=U>▲</button><i></i><button data-k=W>◀</button><i></i><button data-k=E>▶</button><i></i><button data-k=D>▼</button></section>
 <aside><strong>VISUTE</strong><p id=state>Connecting…</p><nav><button data-k=S>Select</button><button data-k=T>Start</button></nav><div class="actions"><button id="exitGame">⌂ Exit</button><button id="fast" data-k="F" aria-label="Hold to fast-forward">▶▶ Hold</button></div><footer><button id=library>▣ Games</button><button id=wide>⛶ Fullscreen</button></footer><button id="touchMode" hidden>▱ Touchpad</button></aside>
-<section class="face"><i></i><button data-k=X style="--c:#60deff">X</button><i></i><button data-k=Y style="--c:#ffd558">Y</button><i></i><button data-k=A style="--c:#b4ff49">A</button><i></i><button data-k=B style="--c:#ff749a">B</button></section></main>
+<section class="face"><i></i><button data-k=X data-xbox="Y" style="--c:#60deff">X</button><i></i><button data-k=Y data-xbox="X" style="--c:#ffd558">Y</button><i></i><button data-k=A data-xbox="B" style="--c:#b4ff49">A</button><i></i><button data-k=B data-xbox="A" style="--c:#ff749a">B</button></section></main>
 <dialog id="boostDialog">
 <b style="color:#c0ff51">PIXELBOOST</b>
 <label>Graphics <select id="quality"><option>Original</option><option selected>Balanced</option><option>Enhanced HD</option><option>Ultra</option><option>Cinematic</option></select></label>
@@ -74,7 +107,7 @@ aside{gap:1.8vmin}
 <dialog id="shop">
 <header>FREE GAMES <button onclick="this.closest('dialog').close()">Done</button></header>
 <p>Homebrew Hub + Libretro · Games & demos · Install directly on the Pi</p>
-<p id="result" role="status"></p>
+<output id="space"></output><p id="result" role="status"></p>
 <div id="gamesList"></div>
 <details><summary>Import your own ROM or cover</summary><p>Choose an unpacked game or matching cover, such as Orbit.gba and Orbit.jpg.</p><input type=file id=rom></details>
 </dialog>
@@ -83,16 +116,27 @@ aside{gap:1.8vmin}
 <div id="surfacePad"><span>Slide to move · Tap to click<br>Two fingers to scroll</span><i hidden id="cursor"></i></div>
 <footer><button id="primary">Left click</button><button id="secondary">Right click</button></footer>
 </dialog>
-<dialog id="prefs"><strong>VISUTE</strong><label>Controls <select id="layout"><option value="pro">Arcade Pro</option><option value="classic">Classic • GBA / NES</option><option value="psp">Analog • PSP / N64</option></select></label><label><input type=checkbox id=flip> Swap left and right</label><label><input type=checkbox id=buzz> Vibration if available</label><button onclick="this.closest('dialog').close()">Done</button></dialog>
+<dialog id="prefs"><strong>VISUTE</strong><label>Controls <select id="layout"><option value="pro">Arcade Pro</option><option value="classic">Classic • GBA / NES</option><option value="gta">GTA • Dual sticks</option><option value="psp">Analog • PSP / N64</option></select></label><label><input type=checkbox id=flip> Swap left and right (except GTA)</label><label><input type=checkbox id=buzz> Vibration if available</label><button onclick="this.closest('dialog').close()">Done</button></dialog>
 <script>
 const el=id=>document.querySelector('#'+id),stickPad=el('stick'),surfaceEl=el('surface');
 function configure(){
  surfaceEl.dataset.mode=el('layout').value;surfaceEl.classList.toggle('flip',el('flip').checked)
+ document.querySelectorAll('[data-xbox]').forEach(b=>b.setAttribute('aria-label',surfaceEl.dataset.mode==='gta'?b.dataset.xbox:b.dataset.k))
  try{localStorage.setItem('visute-layout',JSON.stringify([el('layout').value,el('flip').checked,el('buzz').checked]))}catch{}
 }
 try{const [m,f,b]=JSON.parse(localStorage.getItem('visute-layout')||'["pro",false,true]');el('layout').value=m;el('flip').checked=f;el('buzz').checked=b}catch{}
 el('prefs').onchange=configure;configure();el('options').onclick=()=>{reset();el('prefs').showModal()}
-let finger=null,axis='';
+const camera=el('camera');
+let finger=null,lookFinger=null,axis='',look='';
+const gta=()=>surfaceEl.dataset.mode==='gta';
+function aim(e){
+ const r=camera.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);
+ const l=Math.hypot(x,y),m=l<.13?0:100/Math.max(1,l);
+ const a=Math.round(x*m),b=Math.round(y*m);
+ camera.firstElementChild.style.transform='translate('+a*.48+'%,'+b*.48+'%)';
+ look=','+a+','+b;send()
+}
+function releaseLook(){lookFinger=null;look='';camera.firstElementChild.style.transform=''}
 function tilt(e){
  const r=stickPad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),y=(e.clientY-r.top-r.height/2)/(r.height*.34);
  const len=Math.hypot(x,y),scale=len<.13?0:1/Math.max(len,1);
@@ -106,6 +150,8 @@ const samples=[{"id": "nova", "name": "Nova the Squirrel", "system": "NES"}, {"i
 const shop=el('shop'),list=el('gamesList'),note=el('result');
 const requestGame=path=>fetch('/catalog'+path,{method:'POST',headers:{Authorization:'Bearer '+location.hash.slice(1)}})
 async function showGames(){
+ if(paired&&socket?.readyState===1)socket.send('!storage');
+ else el('space').textContent='Pair with the Pi to see game drive storage.';
  const rows=demo?samples:await (async()=>{const r=await requestGame('');if(!r.ok)throw Error();return r.json()})();
  list.replaceChildren();
  for(const item of rows){
@@ -127,7 +173,7 @@ rom.onchange=async()=>{
  const f=rom.files[0];if(!f)return;
  if(demo||!location.hash){result.textContent='Scan Phone on your Pi to import';return}
  result.textContent='Sending to your Pi…';rom.disabled=true;
- try{const r=await fetch('/import?name='+encodeURIComponent(f.name),{method:'POST',body:f,headers:{Authorization:'Bearer '+location.hash.slice(1)}});result.textContent=await r.text()}catch{result.textContent='Transfer failed. Check Wi-Fi.'}
+ try{const r=await fetch('/import?name='+encodeURIComponent(f.name),{method:'POST',body:f,headers:{Authorization:'Bearer '+location.hash.slice(1)}});result.textContent=await r.text();if(paired)socket.send('!storage')}catch{result.textContent='Transfer failed. Check Wi-Fi.'}
  finally{rom.disabled=false;rom.value=''}
 };
 
@@ -190,6 +236,7 @@ function connect(){
  socket=new WebSocket('ws://'+location.host+'/play');
  socket.onopen=()=>socket.send(location.hash.slice(1));
  socket.onmessage=e=>{
+ if(e.data.startsWith('$')){el('space').textContent=e.data.slice(1);return}
  if(e.data.startsWith('!')){statusEl.textContent=e.data.slice(1);return}
  if(e.data.startsWith('#')){if(e.data==='#error')saved.textContent='Could not save.';else showBoost(JSON.parse(e.data.slice(1)));return}
  if(e.data==='TOUCHPAD'){pointerUI(paired);return}
@@ -200,18 +247,19 @@ function connect(){
 function send(){
  const keys=[...active.values()];
  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',keys.includes(b.dataset.k)));
- if(socket?.readyState===1 && socket.bufferedAmount<256) socket.send(keys.join('')+axis)
+ if(socket?.readyState===1 && socket.bufferedAmount<256) socket.send(keys.join('')+(gta()?(axis||'|0,0')+(look||',0,0'):axis))
 }
 function move(e){const k=document.elementFromPoint(e.clientX,e.clientY)?.dataset.k||'';if(k==='F'&&e.target.dataset.k!=='F')return; if(active.get(e.pointerId)!==k){active.set(e.pointerId,k);send()}}
 onpointerdown=e=>{
+ if(gta()&&e.target===camera&&lookFinger===null){lookFinger=e.pointerId;camera.setPointerCapture(lookFinger);aim(e);return}
  if(e.target===stickPad && finger===null){finger=e.pointerId;stickPad.setPointerCapture(finger);tilt(e);return}
  if(e.target.dataset.k&&el('buzz').checked)globalThis.navigator?.vibrate?.(12)
  if(e.target.dataset.k){e.target.setPointerCapture(e.pointerId);move(e)}}
-onpointermove=e=>{if(e.pointerId===finger)tilt(e);else if(active.has(e.pointerId))move(e)}
-onpointerup=onpointercancel=e=>{if(e.pointerId===finger)center();active.delete(e.pointerId);send()}
-function reset(){clearTouch();active.clear();center();send()}
+onpointermove=e=>{if(e.pointerId===lookFinger)aim(e);else if(e.pointerId===finger)tilt(e);else if(active.has(e.pointerId))move(e)}
+onpointerup=onpointercancel=e=>{if(e.pointerId===lookFinger)releaseLook();if(e.pointerId===finger)center();active.delete(e.pointerId);send()}
+function reset(){clearTouch();active.clear();releaseLook();center();send()}
 onpagehide=reset;onblur=reset;document.onvisibilitychange=reset;oncontextmenu=e=>e.preventDefault();
 wide.onclick=()=>document.documentElement.requestFullscreen?.().catch(()=>wide.textContent='Rotate phone');
 if(!document.documentElement.requestFullscreen)wide.hidden=true;
-connect();setInterval(()=>{if(active.size||axis)send()},150)
+connect();setInterval(()=>{if(active.size||axis||look)send()},150)
 </script></html>

@@ -74,6 +74,11 @@ async def test():
             with patch.object(catalog,'fetch',return_value=archive.getvalue()):
                 assert 'Installed' in catalog.install(c.games,'tobu')
                 assert (c.games/'Tobu Tobu Girl.gb').exists()
+            await ws.send_str('!storage')
+            assert 'GiB free' in await ws.receive_str()
+            await ws.send_str('NPEJK|0,0,50,-100')
+            await asyncio.sleep(.1)
+            assert [a.args[2] for a in c.device.write.call_args_list[-8:]]==[16383,-32767,255,255,1,0,0,0]
             await ws.send_str('A|50,-100')
             await asyncio.sleep(.1)
             assert [a.args[2] for a in c.device.write.call_args_list[-2:]]==[16383,-32767]

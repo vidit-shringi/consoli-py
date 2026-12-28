@@ -1,3 +1,5 @@
+import city
+from tkinter import filedialog
 import updater
 import pixelboost as boost
 import catalog,threading,queue
@@ -40,6 +42,7 @@ class Screen:
         root.bind('<Key>',lambda e:self.key(e.keysym.lower()) if e.widget.winfo_toplevel()==root else None)
         root.after(150,root.focus_force)
     def click(self,e):
+        if getattr(self,"copying",False):return
         for x,y,w,h,fn in reversed(self.hits):
             if x<=e.x/self.s<=x+w and y<=e.y/self.s<=y+h:return fn()
     def clear(self):
@@ -144,6 +147,7 @@ class Launcher(Screen):
     def __init__(self,root,api):
         super().__init__(root)
         self.api=api;self.data=load();self.page=0;self.pos=0;self.only=False
+        self.disk=city.summary(api.games);self.copying=False;self.city_result=queue.Queue();self.city_note=''
         self.checking=False;self.motion=0;self.remote=None;self.downloads=queue.Queue();self.notice="Select a title to install";self.downloading=False
         self.favs=set(self.data.get('favorites',[]));self.files=[]
         self.refresh();self.tick();self.poll()
@@ -161,6 +165,12 @@ class Launcher(Screen):
                 self.key(k)
         self.root.after(40,self.poll)
     def tick(self):
+        if not self.city_result.empty():
+            self.city_note=self.city_result.get_nowait();self.copying=False;self.draw()
+        disk=city.summary(self.api.games)
+        if disk!=self.disk:
+            self.disk=disk
+            if self.page in (3,4,5):self.draw()
         if not self.downloads.empty():
             self.notice=self.downloads.get_nowait();self.downloading=False
             self.api.refresh_needed.set()
@@ -220,11 +230,40 @@ class Launcher(Screen):
             self.notice='Already installed';self.draw();return
         self.downloading=True;self.notice='Downloading '+catalog.TITLES[key][0]+'…';self.draw()
         threading.Thread(target=lambda:self.downloads.put(catalog.install(self.api.games,key)),daemon=True).start()
+    def city_install(self):
+        if self.copying:return
+        folder=filedialog.askdirectory(title='Select your prepared Vice City folder')
+        if not folder:return
+        src=Path(folder)
+        try:size=city.plan(src,self.api.games)
+        except (OSError,ValueError) as e:return messagebox.showerror('Cannot install',str(e))
+        if not messagebox.askyesno('Local install',f'Copy {size/1024**3:.2f} GiB to Games/ViceCity? Use your own classic game data and a trusted ARM Linux port.',default='no'):return
+        self.copying=True;self.city_note='Copying files… Keep the drive connected.';self.draw()
+        def worker():
+            try:msg=city.install(src,self.api.games)
+            except Exception as e:msg='Install failed • '+str(e)
+            self.city_result.put(msg)
+        threading.Thread(target=worker,daemon=True).start()
+    def city_view(self):
+        installed=city.folder(self.api.games).exists()
+        self.txt(46,164,'GTA Vice City',56)
+        self.txt(48,230,'CLASSIC EDITION    /    EXPERIMENTAL LOCAL PORT',21,'#ff91c5')
+        self.rect(45,284,1508,120,'#161e29')
+        self.txt(77,322,'GAME DRIVE',19,G)
+        self.txt(77,367,self.disk,27,W)
+        self.txt(48,475,'Use your own classic game files and a compatible ARM Linux reVC build.',28)
+        self.txt(48,525,'Choose the folder containing reVC, data and models. Windows EXE files and the Definitive Edition are unsupported.',22,M)
+        self.txt(48,578,'Phone   /   Layout → GTA • Dual sticks        Keyboard   /   Alt + F4 to exit',23,'#79dcff')
+        self.txt(48,657,self.city_note or ('Folder detected • Check files at launch' if installed else 'No game or engine included. Leave at least 1 GiB free.'),23,G,limit=1450)
+        self.button(45,731,590,'Enter   Run local port' if installed else 'Enter   Install from folder',self.api.play_city if installed else self.city_install,True)
+        self.button(671,731,450,'M   PC streaming',self.api.stream)
+        self.button(1157,731,395,'P   Pair phone',self.api.pair)
+        self.txt(48,852,'Esc   Home',21,M)
     def store_view(self):
         self.txt(44,156,'Free games',51)
         page=self.pos//9
         rows=catalog.listing(self.api.games)
-        self.txt(46,219,'LIBRETRO  +  HOMEBREW HUB    /    INTERNET REQUIRED',22,G)
+        self.txt(46,219,self.disk,22,G)
         self.button(1150,159,350,f'Next   /   {page+1} of {(len(rows)+8)//9}   →',lambda:self.key('next'))
         for n,item in enumerate(rows[page*9:page*9+9]):
             x=43+n%3*509;y=270+n//3*136
@@ -236,6 +275,10 @@ class Launcher(Screen):
         self.txt(44,844,'Arrows   Browse     PgDn   Next page     Enter   Install     Esc   Home',22,M)
         self.button(1200,808,350,'L   Library',lambda:self.go(1),True)
     def key(self,k):
+        if self.copying:return
+        if k=='c':return self.go(5)
+        if self.page==5 and k in ('return','kp_enter'):
+            return self.api.play_city() if city.folder(self.api.games).exists() else self.city_install()
         if k=='tab':return self.go((self.page+1)%4)
         if k=='escape':return self.go(0)
         if k in ('1','2','3','4'):return self.go(int(k)-1)
@@ -246,6 +289,7 @@ class Launcher(Screen):
         if k=='b':return self.homebrew()
         if k=='m':return self.api.stream()
         if k=='q':return self.root.destroy()
+        if self.page==5:return
         if self.page==4:
             if k in ('next','prior'):
                 self.pos=((self.pos//9+(1 if k=='next' else -1))%((len(catalog.TITLES)+8)//9))*9;return self.draw()
@@ -326,11 +370,12 @@ class Launcher(Screen):
             if self.page==n:self.rect(x,76,90,5,G,r=1)
             self.hits.append((x,14,170,65,lambda n=n:self.go(n)))
         self.info=self.txt(1555,47,self.api.status[:26]+'    '+time.strftime('%H:%M'),20,W,'e')
+        if self.page==5:return self.city_view()
         if self.page==4:return self.store_view()
         if self.page==0:
-            self.button(45,735,385,'M   PC streaming',self.api.stream)
+            self.button(45,735,385,'C   GTA Vice City',lambda:self.go(5))
             if p:self.button(1190,735,347,'B   Free games',self.homebrew)
-            self.txt(800,857,'← →   Browse       Enter / A   Play       H / Y   Favorite       F   Filter       P   Pair phone       I   Import       Tab   Menu',21,W,'center')
+            self.txt(800,857,'← →   Browse       Enter / A   Play       H / Y   Favorite       F   Filter       P   Pair phone       I   Import       M   PC streaming',21,W,'center')
             return
         if self.page==1:
             y=156
@@ -364,7 +409,7 @@ class Launcher(Screen):
             self.button(1150,808,395,'Enter   Open setup',self.repair,True)
         else:
             self.txt(44,164,'Console settings',54)
-            self.txt(44,239,board()+'   /   '+self.api.status,22,M)
+            self.txt(44,239,board()+'    •    Game drive    /    '+self.disk,22,M,limit=1500)
             self.visual=boost.read()
             self.button(45,305,690,'G   PixelBoost   /   '+self.visual['mode'],lambda:self.graphics('g'),True)
             self.button(790,305,690,'T   Fast-forward limit   /   '+str(self.visual['speed'])+'×',lambda:self.graphics('t'))

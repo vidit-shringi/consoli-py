@@ -37,6 +37,9 @@ with tempfile.TemporaryDirectory() as d:
             root.update();time.sleep(.01)
             if notice.called:break
         notice.assert_called_once()
+    launcher.key("c");root.update();assert launcher.page==5 and 'usable' in launcher.disk
+    with patch.object(ui.filedialog,'askdirectory',return_value='') as select:
+        launcher.key('return');select.assert_called_once()
     launcher.key("b");root.update();assert launcher.page==4
     launcher.key("next");root.update();assert launcher.pos==9
     launcher.refresh();assert launcher.pos==9

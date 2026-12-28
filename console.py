@@ -1,3 +1,4 @@
+import city
 import pixelboost as boost
 import queue, catalog
 import tempfile, shutil, urllib.parse
@@ -15,23 +16,33 @@ formats={'gba':'mgba','gb':'gambatte','gbc':'gambatte','nes':'nestopia','sfc':'b
 # Linux assigns joystick button indices by ascending key code.
 buttons=dict(zip('BAYXLRFST',[304,305,307,308,310,311,313,314,315]))
 axes={ec.ABS_X:('W','E'),ec.ABS_Y:('U','D')}
+buttons.update(J=317,K=318)
+# SDL Linux enumerates these axes by ABS code. Keep legacy pad button indices.
+extra={ec.ABS_RX:32767,ec.ABS_RY:32767,ec.ABS_Z:255,ec.ABS_RZ:255,ec.ABS_HAT0X:1,ec.ABS_HAT0Y:1}
+mapping=('03000000341200005356000001000000,VISUTE Pad,a:b0,b:b1,x:b2,y:b3,back:b7,start:b8,'
+         'leftshoulder:b4,rightshoulder:b5,leftstick:b10,rightstick:b11,leftx:a0,lefty:a1,'
+         'rightx:a3,righty:a4,lefttrigger:a2,righttrigger:a5,dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8,platform:Linux,')
 def apply(pad,keys):
     keys,_,raw=keys.partition('|')
-    try:
-        x,y=map(int,raw.split(','))
-        analog=[max(-100,min(100,t))*32767//100 for t in (x,y)]
-    except ValueError:analog=[0,0]
-    for k,n in buttons.items(): pad.write(ec.EV_KEY,n,int(k in keys))
+    try:analog=[max(-100,min(100,int(t)))*32767//100 for t in raw.split(',')]
+    except ValueError:analog=[]
+    dual=len(analog)==4
+    if not dual:analog=(analog if len(analog)==2 else [0,0])+[0,0]
+    for k,n in buttons.items():pad.write(ec.EV_KEY,n,int(k in keys))
+    for n,v in zip(extra,[*analog[2:],255*('N' in keys),255*('P' in keys),int('E' in keys)-int('W' in keys),int('D' in keys)-int('U' in keys)]):
+        pad.write(ec.EV_ABS,n,v)
     for i,(n,(a,b)) in enumerate(axes.items()):
-        pad.write(ec.EV_ABS,n,32767*((b in keys)-(a in keys)) if a in keys or b in keys else analog[i])
+        pad.write(ec.EV_ABS,n,32767*((b in keys)-(a in keys)) if not dual and (a in keys or b in keys) else analog[i])
     pad.syn()
 events=queue.Queue(maxsize=4)
 in_game=False
 active_process=None
 keyboard=None
-def run_player(cmd):
+def run_player(cmd,cwd=None):
     global active_process
-    with sp.Popen(cmd) as proc:
+    env=os.environ.copy()
+    env['SDL_GAMECONTROLLERCONFIG']=mapping
+    with sp.Popen(cmd,cwd=cwd,env=env) as proc:
         active_process=proc
         try:
             if proc.wait():raise sp.CalledProcessError(proc.returncode,cmd)
@@ -66,7 +77,7 @@ def navigate(before,after):
     if in_game:return
     def state(s):
         keys,_,raw=s.partition('|')
-        try:x,y=map(int,raw.split(','))
+        try:x,y=map(int,raw.split(',')[:2])
         except ValueError:x=y=0
         return set(keys+('E' if x>60 else 'W' if x< -60 else '')+('D' if y>60 else 'U' if y< -60 else ''))
     new=state(after)-state(before)
@@ -108,6 +119,9 @@ async def play(req):
                 if held: apply(device,'');held=''
                 continue
             if m.type!=web.WSMsgType.TEXT: break
+            if m.data=='!storage':
+                await ws.send_str('$'+city.summary(games))
+                continue
             if m.data=='!home':
                 apply(device,'');held=''
                 try:await ws.send_str(await exit_home())
@@ -193,7 +207,7 @@ async def page(req):
 def listen():
     global status,device,mouse,keyboard
     try:
-        device=UInput({ec.EV_KEY:list(buttons.values())+[ec.BTN_MODE],ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]},name='VISUTE Pad')
+        device=UInput({ec.EV_KEY:list(buttons.values())+[ec.BTN_MODE],ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]+[(a,AbsInfo(0,0 if v==255 else -v,v,0,0,0)) for a,v in extra.items()]},name='VISUTE Pad',vendor=0x1234,product=0x5653,version=1,bustype=ec.BUS_USB)
         try:
             mouse=UInput({ec.EV_KEY:[ec.BTN_LEFT,ec.BTN_RIGHT],ec.EV_REL:[ec.REL_X,ec.REL_Y,ec.REL_WHEEL]},name='VISUTE Touchpad')
         except OSError:mouse=None
@@ -208,6 +222,20 @@ def listen():
 def addresses():
     data=json.loads(sp.check_output(['ip','-j','-4','addr']))
     return [a['local'] for i in data for a in i['addr_info'] if a['scope']=='global' and ipaddress.ip_address(a['local']).is_private]
+def play_city():
+    global in_game
+    try:exe=city.validate(city.folder(games))
+    except (ValueError,OSError) as e:return messagebox.showinfo('Vice City',str(e))
+    if not messagebox.askyesno('Vice City','Run the local ARM program from '+str(exe)+'? Only continue if you trust its source.',default='no'):return
+    in_game=True
+    root.withdraw()
+    try:run_player([str(exe)],cwd=exe.parent)
+    except (OSError,sp.CalledProcessError) as e:messagebox.showerror('Cannot launch','Check ARM build and required libraries. '+str(e))
+    finally:
+        in_game=False
+        root.deiconify();root.focus_force()
+        dashboard.go(0)
+
 def stream():
     global in_game
     if not shutil.which('moonlight-qt'):

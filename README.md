@@ -4,6 +4,14 @@
 
 Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
 
+## Preview 9 · Game drive, local Vice City and phone controls
+
+Press **4** or **B** to see usable, used and free GiB on the filesystem containing ~/Games. Usable means space already used plus space available to the current account. System files count towards used space. The phone shows a snapshot when opening Games and after a transfer. The demo cannot read a Pi.
+
+Press **C** on Home for the experimental GTA Vice City launcher. No game, engine or license is included. Use a trusted, self-contained ARM Linux reVC build matching your OS bitness, prepared with your own original classic Vice City files. A Windows EXE, a PSP image or the Definitive Edition cannot be used here. From a mounted USB drive or another local folder select the directory containing reVC, data/gta_vc.dat, models/gta3.img and the rest of your game files. Use Enter and confirm the size. The launcher checks basic architecture and file markers, rejects links, keeps 1 GiB free and stages a fresh copy in ~/Games/ViceCity. Enter again to run as your own user. These checks cannot establish trust, completeness, external library compatibility or frame rate. No physical Pi validation yet. Use M for streaming if you only have the PC edition.
+
+On your paired phone choose **Layout → GTA • Dual sticks** in landscape. The left stick moves or steers and the right stick is for the camera. Digital LT/RT send full trigger values. L/R are shoulders. L3/R3 are separate buttons. The face buttons use Xbox positions in this mode. Select gamepad in the game and bind actions if necessary. Switch back to Pro for retro games. Save before Exit.
+
 ## Preview 8 · Exit, GBA and PC streaming
 
 Save your progress in-game first. Tap **⌂ Exit** on the paired gamepad and confirm. RetroArch uses the virtual pad's tenth button. The keyboard fallback is Esc. PPSSPP uses Alt+F4 in Openbox. Check the TV for prompts. VISUTE returns Home when the emulator closes. This does not force-kill a frozen emulator or create save states.
