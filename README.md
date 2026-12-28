@@ -4,6 +4,31 @@
 
 Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
 
+## Framework updates
+
+On Preview 7 and later, close your game and connect to the internet. Press **4** for Settings and **U** for Check for updates. Confirm the offered version. Enter your password at the console if prompted. VISUTE restarts after installation. Press P to pair your phone again. The Raspberry Pi OS base and emulator packages are separate.
+
+### Install the updater once on older VISUTE previews
+
+Back up games and saves first. This requires an existing VISUTE installation on Raspberry Pi OS Trixie. Press Q from the launcher to reach the shell, then run these commands.
+
+~~~bash
+cd ~
+curl -fsSL https://vidit-shringi.github.io/consoli-py/updater.py -o visute-update.py && sudo python3 -I visute-update.py
+~~~
+
+Confirm with y. After installation succeeds, run `sudo reboot`. If dependencies are missing, follow the printed package instructions and retry. The older update6.sh installs only Preview 6 and should no longer be used.
+
+### Recovery
+
+The installer keeps the previous launcher in a directory named /opt/visute.backup-* and leaves home directories alone. To swap back to the latest backup, quit with Q or sign in on Ctrl+Alt+F2 if the launcher has stopped. Run `sudo python3 -I /opt/visute/updater.py rollback`, confirm the backup, then run `sudo reboot`. A rollback to a legacy version removes the Settings update button until you reinstall the updater. Backups consume space and are kept until manually removed.
+
+### Publishing a framework release
+
+Commit approved changes to main. In [Build VISUTE](https://github.com/vidit-shringi/consoli-py/actions/workflows/image.yml), select Run workflow on main. Changes to build.sh or the workflow itself also trigger publishing on main. Let the current build finish before starting another. Use a fresh run for each release. The action tests the launcher and packages the same files into both SD images and VISUTE-framework.zip. It publishes the archive and visute.json with the latest GitHub release. Users see only a higher preview number or attempt. A normal source edit alone does not ship a framework update.
+
+Keep package.py's file list current. This channel supports flat launcher files for Trixie on both architectures. Future releases requiring new system packages or OS changes need a separate migration. The updater trusts this repository and GitHub HTTPS. SHA-256 detects corrupted downloads but is not an independent signature. Protect main and release permissions.
+
 ## Prepare a spare card
 
 1. Download VISUTE-arm64.img.xz for the Pi 4B. The armhf image, when listed, is experimental for 32-bit Pi computers. Low memory, missing Wi-Fi, older CPUs and package availability can limit features. No Pico support.
@@ -82,13 +107,3 @@ Run python3 test_receiver.py with aiohttp installed to test the WebSocket and up
 
 [Upstream Raspberry Pi OS, archives and source information](https://www.raspberrypi.com/software/operating-systems/) · [Debian package sources](https://sources.debian.org/) · [PPSSPP](https://www.ppsspp.org/). Upstream software retains its own licenses. This is an independent project.
 
-## Update an older VISUTE preview to Preview 6
-
-For an installed VISUTE Trixie preview only. Back up games and saves first. Quit the emulator, press Q in the launcher to reach the shell, connect to the internet and run as the usual Pi user.
-
-~~~bash
-cd ~
-curl -fSL https://vidit-shringi.github.io/consoli-py/update6.sh -o update6.sh && bash update6.sh
-~~~
-
-After the success message, run `sudo reboot`. Reopen the controller using the Pi pairing screen. This replaces /opt/visute with the Preview 6 launcher and keeps the previous directory under the printed backup name. Custom changes in the old launcher directory stay in that backup. Files under Games and emulator saves are left in place. The script verifies downloaded application files against embedded checksums and may ask to install missing Python packages. It does not upgrade the base OS or migrate other distributions. Tested in a simulated installation only.
