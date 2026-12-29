@@ -1,45 +1,33 @@
-"""Static glass compositor and extruded ASCII monogram. No continuous rendering loop."""
-from PIL import Image,ImageDraw,ImageFont,ImageFilter
-import math,random
+"""Obsidian • two cached 1600x900 surfaces. No idle animation."""
+import base64,io
+from pathlib import Path
 from functools import lru_cache
+from PIL import Image,ImageDraw,ImageFilter
+
 @lru_cache(2)
 def scene(home):
-    layer=Image.new('RGB',(320,180),'#060c18')
-    d=ImageDraw.Draw(layer)
-    for x,y,r,c in [(266,48,71,'#41238c'),(142,149,41,'#053d50'),(19,9,32,'#063347'),(270,86,33,'#008b93'),(225,32,27,'#5e63cd')]:
-        d.ellipse((x-r,y-r,x+r,y+r),c)
-    image=layer.filter(ImageFilter.GaussianBlur(29)).resize((1600,900))
+    if home:
+        data=base64.b64decode(Path(__file__).with_name('obsidian.b64').read_bytes())
+        image=Image.open(io.BytesIO(data)).convert('RGB').resize((1600,900))
+    else:
+        image=Image.new('RGB',(1600,900),'#101011')
     d=ImageDraw.Draw(image,'RGBA')
-    for x in range(0,1600,32):
-        for y in range(0,900,32):d.point((x,y),(177,228,255,80))
-    def panel(box,r=28):
-        d.rounded_rectangle(box,r,(7,13,29,121),(193,233,251,70),2)
-        x,y,w,h=box;d.line((x+r,y,w-r,y),(215,248,255,98),1)
-    panel((25,12,1575,92))
+    d.line((44,82,1556,82),(255,242,216,78))
     if not home:return image
-    panel((44,127,1556,582),44)
-    for i in range(3):
-        x=45+i*510;panel((x,611,x+490,736))
-    # Orthographic projection of an extruded V, shaded using ASCII density.
-    pen=Image.new('RGBA',image.size)
-    draw=ImageDraw.Draw(pen)
-    pts=[(-228,-146),(-105,-146),(0,63),(105,-146),(228,-146),(58,172),(-58,172)]
-    def project(pt,z):
-        x,y=pt
-        return (1186+x*.94+z*.59,350+y*.89-x*.15+z*.46)
-    for i in range(3):
-        draw.ellipse((878+i*30,213+i*9,1486-i*30,505-i*9),outline=(116,255,223,62),width=1)
-    for z in range(60,0,-3):
-        draw.polygon([project(p,z) for p in pts],fill='#152546',outline='#8675ec' if z%12 else '#b4a9ff')
-    front=[project(p,0) for p in pts]
-    draw.polygon(front,fill='#071d33',outline='#94ffdc',width=3)
-    mask=Image.new('1',image.size)
-    ImageDraw.Draw(mask).polygon(front,1)
-    rng=random.Random(512)
-    font=ImageFont.truetype('DejaVuSansMono-Bold.ttf',13)
-    for y in range(175,520,13):
-        for x in range(960,1410,9):
-            if mask.getpixel((x,y)):
-                draw.text((x-4,y-9),rng.choice('01/+:>VX#'),font=font,fill=rng.choice(['#69ffd5','#bcfff3','#09bfae','#71e6ff']))
-    image.paste(pen,(0,0),pen)
+    box=(45,651,1555,784)
+    fog=image.crop(box).filter(ImageFilter.GaussianBlur(20))
+    mask=Image.new('L',fog.size)
+    ImageDraw.Draw(mask).rounded_rectangle((0,0,1509,132),28,255)
+    image.paste(fog,box,mask)
+    d.rounded_rectangle(box,28,(81,79,77,85),(223,211,194,135),2)
+    for x in (550,1050):d.line((x,680,x,755),(228,213,191,130),2)
+    gold='#efd9b7'
+    d.line([(118,738),(125,710),(132,700),(169,700),(177,710),(184,738),(178,742),(165,730),(137,730),(125,742),(118,738)],gold,3)
+    d.line((133,714,147,714),gold,3);d.line((140,707,140,721),gold,3)
+    for x,y in [(164,711),(170,718)]:d.ellipse((x,y,x+4,y+4),gold)
+    d.arc((646,702,739,815),185,257,gold,4)
+    for x,y in [(616,701),(619,723),(633,689),(670,701),(676,723)]:
+        d.line([(659,705),((659+x)//2,min(705,y)-10),(x,y)],gold,3)
+    d.rounded_rectangle((1128,696,1188,735),5,outline=gold,width=3)
+    d.line((1158,736,1158,744),gold,3);d.line((1142,744,1174,744),gold,3)
     return image

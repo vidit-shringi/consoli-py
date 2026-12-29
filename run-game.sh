@@ -23,17 +23,7 @@ case "${1:-}" in
         fi
         exec "${cmd[@]}" ;;
       PortMaster) cd "$pm"; exec bash PortMaster.sh ;;
-      GTA-III|GTA-Vice-City)
-        if [[ $2 == GTA-III ]]; then dir="$ports/gta3"; engine=re3; marker=gta3.dat
-        else dir="$ports/gtavc"; engine=reVC; marker=gta_vc.dat
-          if [[ ! -f $dir/reVC && -d $HOME/Games/ViceCity ]]; then dir="$HOME/Games/ViceCity"; fi
-        fi
-        cd "$dir"
-        shopt -s nocaseglob nullglob
-        datafiles=(data/"$marker"*); models=(models/gta3.img*)
-        (( ${#datafiles[@]} && ${#models[@]} )) || fail "Copy the original game data into $dir"
-        [[ -x ./$engine ]] || fail "Supply a trusted ARM64 $engine in $dir"
-        exec "./$engine" ;;
+      GTA-III|GTA-Vice-City) exec python3 "$(dirname "$(readlink -f "$0")")/city.py" "$2" ;;
       java-1.7.10|java-1.12.2|bedrock-arm64)
         cd "$ports/$2"
         [[ -x ./launch.sh ]] || fail "Add an executable licensed launcher at $PWD/launch.sh"

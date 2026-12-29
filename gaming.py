@@ -98,7 +98,7 @@ def provision():
     if not MINE.exists():attempt('Mineclonia',mine)
     if ARM:
         for name in M['cores']:
-            code={'mupen64plus_next':'mupen64plus-next','snes9x':'bsnes-mercury-performance','genesis_plus_gx':'genesisplusgx','pcsx_rearmed':'swanstation'}.get(name,name)
+            code={'vbam':'mgba','mupen64plus_next':'mupen64plus-next','snes9x':'bsnes-mercury-performance','genesis_plus_gx':'genesisplusgx','pcsx_rearmed':'swanstation'}.get(name,name)
             if enabled is not None and code not in enabled:continue
             def getcore(d):
                 filename=name+'_libretro.so'
@@ -134,8 +134,15 @@ def provision():
                 if target.exists() and not alias.exists() and not alias.is_symlink():alias.symlink_to(name)
     else:print('Reduced installation. ARM64 downloads skipped.')
     write(CFG/'deferred.txt','\n'.join(failures),managed=True)
+def moonlight():
+    if shutil.which('moonlight-qt'):return ['moonlight-qt']
+    if shutil.which('flatpak') and subprocess.run(['flatpak','info',M['moonlight']],capture_output=True).returncode==0:
+        return ['flatpak','run',M['moonlight']]
+    return []
 def verify():
+    import city
     def report(label,ok):print('OK     ' if ok else 'MISSING',label)
+    report('Moonlight Qt',moonlight())
     print('VISUTE ·',platform.machine(),HOME)
     for cmd in ["retroarch","luanti","flatpak"]:report(cmd,shutil.which(cmd))
     for key in M['cores']:report(key,core(key))
@@ -146,10 +153,11 @@ def verify():
     for f in ['bios7.bin','bios9.bin','firmware.bin','dc/dc_boot.bin','dc/dc_flash.bin']:report('Optional firmware '+f,(ROM/'bios'/f).is_file())
     report('PS1 BIOS (check region)',any((ROM/'bios').glob('[sS][cC][pP][hH]*.[bB][iI][nN]')) or any((HOME/'.local/share/duckstation/bios').glob('*.bin')))
     for key,exe,marker in [('gta3','re3','gta3.dat'),('gtavc','reVC','gta_vc.dat')]:
-        base=PORTS/key
-        if key=='gtavc' and not (base/exe).exists():base=HOME/'Games/ViceCity'
-        report(key+' engine',os.access(base/exe,os.X_OK))
-        for p in ['models/gta3.img','data/'+marker]:report(key+' '+p,any(x.is_file() and x.relative_to(base).as_posix().lower()==p for x in base.glob('*/*')))
+        base=city.folder(HOME/'Games',key)
+        try:
+            f=city.validate(base,key)
+            report(key+' '+exe,os.access(f,os.X_OK))
+        except (OSError,ValueError) as e:report(key+' '+str(e),False)
     for k in M['minecraft']:report(k+' launcher',os.access(PORTS/k/'launch.sh',os.X_OK))
     if not os.getenv('DISPLAY'):print('GPU DEFERRED • run --verify inside the graphical session');return
     for args in [['glxinfo','-B'],['vulkaninfo','--summary']]:

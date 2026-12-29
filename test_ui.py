@@ -38,11 +38,15 @@ with tempfile.TemporaryDirectory() as d:
             root.update();time.sleep(.01)
             if notice.called:break
         notice.assert_called_once()
+    for game in Path(d).glob("Orbit *.gba"):game.unlink()
     launcher.key("1");root.update()
     if os.getenv("VISUTE_CAPTURE"):
         import subprocess
         subprocess.run(["import","-window","root","VISUTE-Home.png"],check=True)
     launcher.key("c");root.update();assert launcher.page==5 and 'usable' in launcher.disk
+    launcher.key("right");assert launcher.city_key=="gta3"
+    launcher.key("left");assert launcher.city_key=="gtavc"
+    launcher.key("e");root.update();reader=root.grab_current();assert reader;reader.destroy()
     with patch.object(ui.filedialog,'askdirectory',return_value='') as select:
         launcher.key('return');select.assert_called_once()
     launcher.key("b");root.update();assert launcher.page==4

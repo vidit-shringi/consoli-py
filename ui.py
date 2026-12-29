@@ -1,4 +1,4 @@
-import glass, gaming
+import glass, gaming, emerald
 import city
 from tkinter import filedialog
 import updater
@@ -14,7 +14,7 @@ from functools import lru_cache
 BASE=Path(__file__).resolve().parent
 CONF=Path.home()/'.config/visute'
 CONF.mkdir(exist_ok=True,parents=True)
-G='#7afad3'; W='#f4faff'; M='#b3cadd'; BG='#070f1d'; P='#16263b'
+G='#efd9b7'; W='#faf8f5'; M='#c2bcb7'; BG='#101011'; P='#262525'
 SYSTEMS=[
  ('GAME BOY ADVANCE','mGBA','mgba',0),('NES','Nestopia','nestopia',1),
  ('GAME BOY COLOR','Gambatte','gambatte',2),('SNES','bsnes','bsnes-mercury-performance',3),
@@ -57,7 +57,7 @@ class Screen:
     def rect(self,x,y,w,h,color=P,border='',r=16):
         pts=[x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y]
         self.c.create_polygon(*[i*self.s for i in pts],smooth=True,fill=color,outline=border,width=max(1,4*self.s))
-    def txt(self,x,y,t,size=24,col=W,anchor='w',style='bold',limit=0):
+    def txt(self,x,y,t,size=24,col=W,anchor='w',style='normal',limit=0):
         import tkinter.font as font
         f=('DejaVu Sans Mono' if t.startswith('>') else 'DejaVu Sans',-max(9,int(size*self.s)),style)
         if limit:
@@ -69,7 +69,7 @@ class Screen:
         return self.c.create_text(x*self.s,y*self.s,text=t,font=f,fill=col,anchor=anchor)
     def brand(self):
         for x in (46,75):self.c.create_polygon(*[n*self.s for n in (x,61,x+19,31,x+41,31,x+22,61)],fill=G)
-        self.txt(121,49,'VISUTE_',32,style='bold italic')
+        self.txt(121,49,'V I S U T E',28)
     def button(self,x,y,w,t,fn,active=False):
         self.rect(x,y,w,64,G if active else P,'' if active else '#484957')
         self.txt(x+w/2,y+32,t,23,BG if active else W,'center')
@@ -156,7 +156,7 @@ class Launcher(Screen):
     def __init__(self,root,api):
         super().__init__(root)
         self.api=api;self.data=load();self.page=0;self.pos=0;self.only=False
-        self.disk=city.summary(api.games);self.copying=False;self.city_result=queue.Queue();self.city_note=''
+        self.disk=city.summary(api.games);self.copying=False;self.city_result=queue.Queue();self.city_note='';self.city_key='gtavc'
         self.checking=False;self.motion=0;self.remote=None;self.downloads=queue.Queue();self.notice="Select a title to install";self.downloading=False
         self.favs=set(self.data.get('favorites',[]));self.files=[]
         self.refresh();self.tick();self.poll()
@@ -245,40 +245,61 @@ class Launcher(Screen):
             self.notice='Already installed';self.draw();return
         self.downloading=True;self.notice='Downloading '+catalog.TITLES[key][0]+'…';self.draw()
         threading.Thread(target=lambda:self.downloads.put(catalog.install(self.api.games,key)),daemon=True).start()
+    def switch_city(self):
+        self.city_key='gta3' if self.city_key=='gtavc' else 'gtavc'
+        self.city_note='';self.draw()
+    def city_ready(self):
+        try:city.validate(city.folder(self.api.games,self.city_key),self.city_key)
+        except (OSError,ValueError) as e:return str(e)
+        return ''
+    def city_action(self):
+        if self.city_ready():return self.city_install()
+        self.api.play_city(self.city_key)
     def city_install(self):
         if self.copying:return
-        folder=filedialog.askdirectory(title='Select your prepared Vice City folder')
-        if not folder:return
-        src=Path(folder)
-        try:size=city.plan(src,self.api.games)
-        except (OSError,ValueError) as e:return messagebox.showerror('Cannot install',str(e))
-        if not messagebox.askyesno('Local install',f'Copy {size/1024**3:.2f} GiB to Games/ViceCity? Use your own classic game data and a trusted ARM Linux port.',default='no'):return
-        self.copying=True;self.city_note='Copying files… Keep the drive connected.';self.draw()
+        key=self.city_key
+        title,engine,marker=city.PORTS[key]
+        name=filedialog.askdirectory(title='Select classic '+title+' folder containing data and models')
+        if not name:return
+        src=Path(name);external=None
+        try:
+            city.assets(src,key)
+            try:city.lookup(src,engine)
+            except ValueError:
+                choice=filedialog.askopenfilename(title='Choose trusted ARM Linux '+engine+' engine')
+                if not choice:return
+                external=Path(choice)
+            size=city.plan(src,self.api.games,key,external)
+        except (ValueError,OSError) as e:return messagebox.showerror('Local install',str(e))
+        if not messagebox.askyesno(title,f'Set up {size/1024**3:.2f} GiB in {city.folder(self.api.games,key)}? Use only trusted Linux engines and your own classic data.',default='no'):return
+        self.copying=True;self.city_note='Installing… Keep the drive connected.';self.draw()
         def worker():
-            try:msg=city.install(src,self.api.games)
-            except Exception as e:msg='Install failed • '+str(e)
+            try:msg=city.install(src,self.api.games,key,external)
+            except (OSError,ValueError) as e:msg=str(e)
             self.city_result.put(msg)
         threading.Thread(target=worker,daemon=True).start()
     def city_view(self):
-        installed=city.folder(self.api.games).exists()
-        self.txt(46,164,'GTA Vice City',56)
-        self.txt(48,230,'CLASSIC EDITION    /    EXPERIMENTAL LOCAL PORT',21,'#ff91c5')
-        self.rect(45,284,1508,120,'#161e29')
-        self.txt(77,322,'GAME DRIVE',19,G)
-        self.txt(77,367,self.disk,27,W)
-        self.txt(48,475,'Use your own classic game files and a compatible ARM Linux reVC build.',28)
-        self.txt(48,525,'Choose the folder containing reVC, data and models. Windows EXE files and the Definitive Edition are unsupported.',22,M)
-        self.txt(48,578,'Phone   /   Layout → GTA • Dual sticks        Keyboard   /   Alt + F4 to exit',23,'#79dcff')
-        self.txt(48,657,self.city_note or ('Folder detected • Check files at launch' if installed else 'No game or engine included. Leave at least 1 GiB free.'),23,G,limit=1450)
-        self.button(45,731,590,'Enter   Run local port' if installed else 'Enter   Install from folder',self.api.play_city if installed else self.city_install,True)
-        self.button(671,731,450,'M   PC streaming',self.api.stream)
-        self.button(1157,731,395,'P   Pair phone',self.api.pair)
-        self.txt(48,852,'Esc   Home',21,M)
+        key=self.city_key
+        title,engine,marker=city.PORTS[key]
+        missing=self.city_ready()
+        self.txt(48,173,'Classic GTA   /   '+title,50)
+        self.button(1080,140,465,'←   Switch game   →',self.switch_city)
+        self.txt(48,265,self.disk,24,G)
+        self.txt(48,355,'1    Select your classic game folder with data/'+marker+' and models/gta3.img.',26)
+        self.txt(48,419,'2    If prompted, choose '+engine+' — the ARM Linux engine for '+title+'.',26)
+        self.txt(48,485,'Keep all original audio, text and other assets. Windows EXE and Definitive Edition files are incompatible.',22,M)
+        self.txt(48,553,str(city.folder(self.api.games,key)),21,M,limit=1480)
+        self.txt(48,627,self.city_note or missing or 'Ready to launch',24,G,limit=1480)
+        self.button(45,717,620,'Enter   Install from folder' if missing else 'Enter   Launch '+title,self.city_action,True)
+        self.button(694,717,420,'M   PC streaming',self.api.stream)
+        self.button(1140,717,406,'P   Pair phone',self.api.pair)
+        self.txt(48,852,'Esc   Home     /     Left or right   Switch between GTA III and Vice City',22,M)
     def store_view(self):
         self.txt(44,156,'Free games',51)
         page=self.pos//9
         rows=catalog.listing(self.api.games)
         self.txt(46,219,self.disk,22,G)
+        self.button(748,159,365,'E   Green Emerald',lambda:self.key('e'))
         self.button(1150,159,350,f'Next   /   {page+1} of {(len(rows)+8)//9}   →',lambda:self.key('next'))
         for n,item in enumerate(rows[page*9:page*9+9]):
             x=43+n%3*509;y=270+n//3*136
@@ -291,7 +312,15 @@ class Launcher(Screen):
         self.button(1200,808,350,'L   Library',lambda:self.go(1),True)
     def key(self,k):
         if self.copying:return
+        if k=='e':return emerald.open_reader(self.root,self.homebrew)
+        if k=='j' and self.page==2:
+            flag=CONF/'use-vbam'
+            if flag.exists():flag.unlink()
+            elif gaming.core('vbam'):flag.touch()
+            else:return messagebox.showinfo('VBA-M','Core unavailable. Select GBA and rerun setup. mGBA remains available.')
+            return self.draw()
         if k=='c':return self.go(5)
+        if self.page==5 and k in ('left','right'):return self.switch_city()
         if k=='u':
             if self.page!=3:self.go(3)
             return self.updates()
@@ -302,7 +331,7 @@ class Launcher(Screen):
             else:flag.touch()
             return self.draw()
         if self.page==5 and k in ('return','kp_enter'):
-            return self.api.play_city() if city.folder(self.api.games).exists() else self.city_install()
+            return self.city_action()
         if k=='tab':return self.go((self.page+1)%4)
         if k=='escape':return self.go(0)
         if k in ('1','2','3','4'):return self.go(int(k)-1)
@@ -344,22 +373,22 @@ class Launcher(Screen):
     def cover(self,p):
         return next((a for a in (p.with_suffix(ext) for ext in ['.jpg','.png','.webp','.jpeg']) if a.is_file()),None)
     def shelf(self,p):
-        self.txt(98,200,'> VISUTE  /  GAME DECK',24,G)
+        self.txt(85,191,'> GAME DECK',23,G)
         title=p.stem.replace('-',' ') if p else ('No favorites' if self.only else 'Ready to play?')
-        self.txt(94,302,title,66,W,limit=800)
+        self.txt(80,292,title,86 if not p else 62,W,limit=765)
         sub=('PORT' if p.suffix=='.sh' else p.suffix[1:].upper())+f'    /    {self.pos+1:02d} of {len(self.files):02d}' if p else ('F    Show all games' if self.only else 'Pair a phone or import a game to begin.')
-        self.txt(100,389,sub,26,M)
-        self.button(100,462,310,'▶   Launch' if p else 'I   Import game',self.play if p else self.api.import_game,True)
-        self.button(430,462,324,'P   Pair phone',self.api.pair)
-        if p:self.button(774,462,93,'♥' if p.name in self.favs else '♡',self.favorite)
-        for n,(label,detail,fn) in enumerate([('B   Free games','Homebrew collection',self.homebrew),('C   Vice City','Local port setup',lambda:self.go(5)),('M   PC streaming','Moonlight',self.api.stream)]):
-            x=45+n*510
-            self.txt(x+30,654,label,26)
-            self.txt(x+30,699,detail,20,M)
-            self.txt(x+431,674,'↗',33,G)
-            self.hits.append((x,611,490,125,fn))
-        self.txt(46,790,'> '+self.disk,19,G)
-        self.txt(1548,790,'U   Update     /     '+updater.current(),19,M,'e')
+        self.txt(88,369,sub,27,M)
+        self.button(87,439,335,'▶   Launch' if p else '+   Import game',self.play if p else self.api.import_game,True)
+        self.button(448,439,310,'P    Pair phone',self.api.pair)
+        if p:self.button(778,439,74,'♥' if p.name in self.favs else '♡',self.favorite)
+        self.txt(88,563,'E    Green Emerald    ↗',22,'#89dbb9')
+        self.hits.append((75,530,320,64,lambda:self.key('e')))
+        for n,(label,detail,fn) in enumerate([('Free games','Homebrew collection',self.homebrew),('Classic GTA','GTA III  /  Vice City',lambda:self.go(5)),('PC streaming','Moonlight Qt',self.api.stream)]):
+            x=45+n*502
+            self.txt(x+170,698,label,31)
+            self.txt(x+170,742,detail,22,M)
+            self.hits.append((x,651,499,133,fn))
+        self.txt(50,840,self.disk.split('/')[-1].strip(),23,G)
     def report(self):
         path=CONF/'verification.txt'
         w=tk.Toplevel(self.root);w.title('System verification')
@@ -373,7 +402,7 @@ class Launcher(Screen):
         if self.page==0:self.shelf(p)
         self.brand()
         for n,t in enumerate(['Home','Library','Emulators','Settings']):
-            x=333+n*188
+            x=465+n*193
             self.txt(x,47,t,25,G if self.page==n else W)
             if self.page==n:self.rect(x,76,90,5,G,r=1)
             self.hits.append((x,14,170,65,lambda n=n:self.go(n)))
@@ -381,7 +410,7 @@ class Launcher(Screen):
         if self.page==5:return self.city_view()
         if self.page==4:return self.store_view()
         if self.page==0:
-            self.txt(800,857,'← →   Browse       Enter / A   Play       H / Y   Favorite       F   Filter       P   Pair phone       I   Import       M   PC streaming',21,W,'center')
+            self.txt(1550,840,'← →   Browse      B   Free games      C   GTA      M   Stream      P   Phone      U   Update',20,W,'e')
             return
         if self.page==1:
             y=156
@@ -411,7 +440,7 @@ class Launcher(Screen):
             self.txt(42,171,'Emulators',50)
             self.txt(43,236,'D   View diagnostic report     /     Enter   Repair packages and missing files',23,M)
             self.tiles([(name,engine,key,-1) for key,(name,engine,_) in gaming.M['systems'].items() if key!='ports'],-1,None,lambda n:self.report())
-            self.txt(45,842,'Esc   Home    /    Ports and Mineclonia appear in Library',23,M)
+            self.txt(45,842,'J   GBA engine   /   '+('VBA-M' if (CONF/'use-vbam').exists() else 'mGBA'),23,M)
             self.button(1150,808,395,'Enter   Open setup',self.repair,True)
         else:
             self.txt(44,164,'Console settings',54)

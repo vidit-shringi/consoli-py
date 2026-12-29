@@ -4,7 +4,7 @@ from pathlib import Path
 from updater import version
 tag='preview-'+os.getenv('GITHUB_RUN_NUMBER','1')+'-'+os.getenv('GITHUB_RUN_ATTEMPT','1')
 version(tag)
-files='games.json install-games.sh run-game.sh gaming.py glass.py setup.sh session.sh city.py console.py ui.py updater.py catalog.py pixelboost.py pad.html systems.webp drift.webp boost.glsl boost2.glslp boost3.glslp boost4.glslp'.split()
+files='games.json install-games.sh run-game.sh gaming.py glass.py obsidian.b64 emerald.py setup.sh session.sh city.py console.py ui.py updater.py catalog.py pixelboost.py pad.html systems.webp drift.webp boost.glsl boost2.glslp boost3.glslp boost4.glslp'.split()
 package=Path('VISUTE-framework.zip')
 with zipfile.ZipFile(package,'w',zipfile.ZIP_DEFLATED) as z:
     for f in files: z.write(f)

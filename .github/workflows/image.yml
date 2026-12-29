@@ -31,6 +31,7 @@ jobs:
       - name: Check ARM64 sources without executing downloaded code
         run: |
           python3 test_games.py --sources
+          curl -fsSL --max-time 20 https://dl.flathub.org/repo/appstream/aarch64/appstream.xml.gz | gzip -dc | grep -o "com.moonlight_stream.Moonlight" | head -1 || echo "Check Flatpak ARM64 availability on device"
       - name: Validate shaders and update payload
         run: |
           bash test_shaders.sh
@@ -46,4 +47,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json VISUTE-Home.png --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Glass console, per-player installer, emulator profiles and local ports. Games, BIOS and proprietary engines are user supplied. ARM64 recommended. See README for hardware limitations. Update in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest
+          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json VISUTE-Home.png --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Obsidian console, Green Emerald reader, Moonlight Qt and classic GTA local importer. Games, BIOS and proprietary engines are user supplied. ARM64 recommended. See README for hardware limitations. Update in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest

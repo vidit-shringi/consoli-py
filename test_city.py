@@ -26,3 +26,16 @@ with tempfile.TemporaryDirectory() as tmp:
         assert city.validate(city.folder(games)).stat().st_mode & 0o100
     assert 'free' in city.summary(games)
     print('Local staging, architecture, reserve, existing folder and storage checks passed')
+    gta=base/'iii';(gta/'data').mkdir(parents=True);(gta/'models').mkdir()
+    (gta/'data/gta3.dat').write_bytes(b'iii')
+    (gta/'models/gta3.img').write_bytes(b'iii')
+    dest=city.folder(games,'gta3');dest.mkdir()
+    reject(lambda:city.plan(gta,games,'gta3'))
+    city.install(gta,games,'gta3',exe)
+    assert city.validate(dest,'gta3').name=='re3'
+    assert city.validate(city.folder(games)).name=='reVC'
+    reject(lambda:city.install(gta,games,'gta3',exe))
+    (dest/'re3').unlink()
+    city.install(dest,games,'gta3',exe)
+    assert city.validate(dest,'gta3').is_file()
+    print('GTA III, separate engine, pre-created directory and in-place repair passed')

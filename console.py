@@ -65,7 +65,7 @@ async def exit_home():
         try:await asyncio.sleep(.16)
         finally:device.write(ec.EV_KEY,ec.BTN_MODE,0);device.syn()
     elif keyboard is not None:
-        stream=proc.args[0]=='moonlight-qt'
+        stream=proc.args[0]=='moonlight-qt' or gaming.M['moonlight'] in proc.args
         keys=[ec.KEY_LEFTCTRL,ec.KEY_LEFTALT,ec.KEY_LEFTSHIFT,ec.KEY_Q] if stream else [ec.KEY_LEFTALT,ec.KEY_F4]
         try:
             for k in keys:keyboard.write(ec.EV_KEY,k,1);keyboard.syn()
@@ -228,15 +228,23 @@ def listen():
 def addresses():
     data=json.loads(sp.check_output(['ip','-j','-4','addr']))
     return [a['local'] for i in data for a in i['addr_info'] if a['scope']=='global' and ipaddress.ip_address(a['local']).is_private]
-def play_city():
-    global in_game
-    try:exe=city.validate(city.folder(games))
-    except (ValueError,OSError) as e:return messagebox.showinfo('Vice City',str(e))
-    if not messagebox.askyesno('Vice City','Run the local ARM program from '+str(exe)+'? Only continue if you trust its source.',default='no'):return
+def play_city(key='gtavc'):
+    global in_game,played
+    try:exe=city.validate(city.folder(games,key),key)
+    except (ValueError,OSError) as e:return messagebox.showinfo('Classic GTA',str(e)+' • Press C for local setup.')
+    if not messagebox.askyesno('Classic GTA','Run '+str(exe)+'? Only continue if you trust this engine.',default='no'):return
     in_game=True
     root.withdraw()
-    try:run_player([str(exe)],cwd=exe.parent)
-    except (OSError,sp.CalledProcessError) as e:messagebox.showerror('Cannot launch','Check ARM build and required libraries. '+str(e))
+    log=gaming.CFG/'last-port.log'
+    try:
+        exe.chmod(0o700)
+        with log.open('w') as output:run_player([str(exe)],cwd=exe.parent,stderr=output)
+        played=True
+    except (OSError,sp.CalledProcessError) as e:
+        detail=''
+        if log.is_file():
+            with log.open('rb') as f:detail=f.read(600).decode(errors='replace')
+        messagebox.showerror('Launch failed',str(e)+'\n'+detail+'\nCheck engine libraries and classic data. See '+str(log))
     finally:
         in_game=False
         root.deiconify();root.focus_force()
@@ -244,11 +252,12 @@ def play_city():
 
 def stream():
     global in_game
-    if not shutil.which('moonlight-qt'):
-        return messagebox.showinfo('PC streaming','Install Moonlight Qt on this Pi and Sunshine on your gaming PC. See the PC streaming guide at vidit-shringi.github.io/consoli-py/.')
+    cmd=gaming.moonlight()
+    if not cmd:
+        return messagebox.showinfo('PC streaming','Moonlight Qt missing. Connect to the internet and press 4 then A to repair. Set up Sunshine on your gaming PC.')
     in_game=True
     root.withdraw()
-    try:run_player(['moonlight-qt'])
+    try:run_player(cmd)
     except (OSError,sp.CalledProcessError) as e:messagebox.showerror('PC streaming',str(e))
     finally:
         in_game=False
@@ -277,7 +286,9 @@ def launch(p):
     sysid=p.parent.name if p.parent.parent==gaming.ROM else None
     core=gaming.M['systems'][sysid][1] if sysid else formats[p.suffix[1:].lower()]
     if core=='ppsspp':core='psp'
+    if core=='mgba' and (gaming.CFG/'use-vbam').exists() and gaming.core('vbam'):core='vbam'
     if core=='ports':
+        if p.stem in ('GTA-III','GTA-Vice-City'):return play_city('gta3' if p.stem=='GTA-III' else 'gtavc')
         if p.stem not in ('PortMaster','Mineclonia') and not messagebox.askyesno('Local port','Run '+p.name+'? Only run trusted local software.',default='no'):return
         return play_port(p)
     if core=='swanstation' and (gaming.DATA/'DuckStation').is_file() and (gaming.CFG/'use-duckstation').exists():
