@@ -23,13 +23,17 @@ def download(path,limit):
         raise RuntimeError('Cannot fetch the release. Check internet, clock and GitHub access, then retry.')
     return result.stdout
 
-def check():
+last_release=None
+def check(reinstall=False):
+    global last_release
     data = json.loads(download('/latest/download/visute.json',8192))
     if data['target']!='visute-trixie-v1' or not re.fullmatch('[0-9a-f]{64}',data['sha256']):
         raise ValueError('Incompatible framework package')
     tag = data['version']
     new = version(tag)
+    last_release=data
     old = current()
+    if reinstall and old==tag:return data
     if old!='legacy' and new<=version(old): return None
     return data
 
@@ -67,6 +71,8 @@ def install(info):
     stage=Path(tempfile.mkdtemp(prefix='visute.backup-',dir=APP.parent))
     try:
         unpack(blob,info,stage)
+        for script in ('install-games.sh','run-game.sh'):
+            if (stage/script).exists():(stage/script).chmod(0o755)
         stage.chmod(0o755)
         os.sync()
         swap(APP,stage)
@@ -94,7 +100,9 @@ def main(args):
                 print('Restored previous version. Run sudo reboot.')
             return
         print('Checking for VISUTE framework updates...',flush=True)
-        info=check()
+        reinstall=len(args)==2 and args[0].startswith('reinstall-')
+        if reinstall:args=[args[0][10:],args[1]]
+        info=check(reinstall)
         if not info:
             print('Already up to date.',current())
             return
@@ -102,6 +110,8 @@ def main(args):
             if args!=[info['version'],info['sha256']]: raise RuntimeError('Release changed. Please check again.')
         elif input('Install '+info['version']+' and back up the current launcher? [y/N] ').lower()!='y': return
         install(info)
+        if reinstall and APP==Path('/opt/visute'):
+            Path('/opt/gaming/version').unlink(missing_ok=True)
         if not args: print('Run sudo reboot, then reconnect your phone.')
 
 if __name__=='__main__':

@@ -17,12 +17,22 @@ jobs:
       - name: Check TV UI, gamepad and receiver
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xauth python3-tk python3-pil.imagetk python3-aiohttp glslang-tools
-          xvfb-run -a -s "-screen 0 1280x720x24" /usr/bin/python3 test_ui.py
+          sudo apt-get install -y fonts-dejavu-core xvfb xauth python3-tk python3-pil.imagetk python3-aiohttp glslang-tools imagemagick
+          VISUTE_CAPTURE=1 xvfb-run -a -s "-screen 0 1280x720x24" /usr/bin/python3 test_ui.py
           /usr/bin/python3 test_receiver.py
           node test_browser.cjs
           python3 test_boost.py
           python3 test_city.py
+          for f in *.sh; do bash -n "$f"; done
+          python3 test_games.py
+          tmp=$(mktemp -d)
+          HOME="$tmp" bash install-games.sh --configure
+          HOME="$tmp" bash install-games.sh --verify
+      - name: Check ARM64 sources without executing downloaded code
+        run: |
+          python3 test_games.py --sources
+      - name: Validate shaders and update payload
+        run: |
           bash test_shaders.sh
           python3 package.py
           python3 test_update.py
@@ -31,9 +41,9 @@ jobs:
           mv SHA256SUMS hashes64
           bash build.sh armhf
           cat hashes64 >> SHA256SUMS
-          sha256sum VISUTE-framework.zip visute.json >> SHA256SUMS
+          sha256sum VISUTE-framework.zip visute.json VISUTE-Home.png >> SHA256SUMS
       - name: Publish verified build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Game drive capacity, dual-stick controls and experimental local Vice City folder import. Supply your own compatible ARM Linux program and game data. Update in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest
+          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json VISUTE-Home.png --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Glass console, per-player installer, emulator profiles and local ports. Games, BIOS and proprietary engines are user supplied. ARM64 recommended. See README for hardware limitations. Update in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest

@@ -17,11 +17,12 @@ with tempfile.TemporaryDirectory() as d:
     root=tk.Tk()
     root.report_callback_exception=fail
     api=Mock(status='Ready',games=Path(d),formats={'gba':1},played=True)
+    api.systems_files.return_value=[]
     api.refresh_needed.is_set.return_value=False
     launcher=ui.Launcher(root,api)
     root.update()
-    assert len(launcher.refs)==1
-    for i in range(19):(Path(d)/f'Example {i}.gba').touch()
+    assert launcher.wall and len(launcher.hits)>=8
+    for i in range(19):(Path(d)/f'Orbit {i}.gba').touch()
     launcher.refresh()
     for k in ['right','h','f','return','f','tab','left','up','tab','tab','escape']:
         launcher.key(k);root.update()
@@ -31,12 +32,16 @@ with tempfile.TemporaryDirectory() as d:
     assert launcher.visual==dict(mode="Enhanced HD",speed=3,fps=True)
     from unittest.mock import patch
     import time
-    with patch.object(ui.updater,'check',return_value=None),patch.object(ui.messagebox,'showinfo') as notice:
+    with patch.object(ui.updater,'check',return_value=None),patch.object(ui.messagebox,'askyesno',return_value=False) as notice:
         launcher.key('u')
         for i in range(100):
             root.update();time.sleep(.01)
             if notice.called:break
         notice.assert_called_once()
+    launcher.key("1");root.update()
+    if os.getenv("VISUTE_CAPTURE"):
+        import subprocess
+        subprocess.run(["import","-window","root","VISUTE-Home.png"],check=True)
     launcher.key("c");root.update();assert launcher.page==5 and 'usable' in launcher.disk
     with patch.object(ui.filedialog,'askdirectory',return_value='') as select:
         launcher.key('return');select.assert_called_once()

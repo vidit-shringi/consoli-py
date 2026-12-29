@@ -1,3 +1,4 @@
+import gaming
 import city
 import pixelboost as boost
 import queue, catalog
@@ -13,6 +14,11 @@ from evdev import UInput, AbsInfo, ecodes as ec
 Path=pathlib.Path
 games=Path.home()/'Games'
 formats={'gba':'mgba','gb':'gambatte','gbc':'gambatte','nes':'nestopia','sfc':'bsnes','smc':'bsnes','md':'genesis','gen':'genesis','z64':'mupen','n64':'mupen','v64':'mupen','iso':'psp','cso':'psp','pbp':'psp'}
+formats.update(nds='melonds',cue='swanstation',chd='swanstation',m3u='swanstation',gdi='flycast',cdi='flycast')
+def systems_files():
+    for sysid,(_,_,ext) in gaming.M['systems'].items():
+        for p in (gaming.ROM/sysid).glob('*'):
+            if p.is_file() and p.suffix[1:].lower() in ext.split():yield p
 # Linux assigns joystick button indices by ascending key code.
 buttons=dict(zip('BAYXLRFST',[304,305,307,308,310,311,313,314,315]))
 axes={ec.ABS_X:('W','E'),ec.ABS_Y:('U','D')}
@@ -38,11 +44,11 @@ events=queue.Queue(maxsize=4)
 in_game=False
 active_process=None
 keyboard=None
-def run_player(cmd,cwd=None):
+def run_player(cmd,cwd=None,stderr=None):
     global active_process
     env=os.environ.copy()
     env['SDL_GAMECONTROLLERCONFIG']=mapping
-    with sp.Popen(cmd,cwd=cwd,env=env) as proc:
+    with sp.Popen(cmd,cwd=cwd,env=env,stderr=stderr) as proc:
         active_process=proc
         try:
             if proc.wait():raise sp.CalledProcessError(proc.returncode,cmd)
@@ -249,22 +255,47 @@ def stream():
         root.deiconify();root.focus_force()
         dashboard.go(0)
 
+def play_port(p,duck=False):
+    global played,in_game
+    in_game=True
+    root.withdraw()
+    try:
+        with (gaming.CFG/'last-port.log').open('w') as log:
+            cmd=['bash',str(gaming.HERE/'run-game.sh'),'duckstation' if duck else 'ports',str(p)]
+            run_player(cmd,stderr=log)
+            played=True
+    except sp.CalledProcessError:
+        messagebox.showerror('Port unavailable','Check the files and runtimes in Settings → Diagnostics. See ~/.config/visute/last-port.log')
+    except OSError as e:messagebox.showerror('Launch failed',str(e))
+    finally:
+        in_game=False
+        root.deiconify();root.focus_force()
+
 def launch(p):
     global played,in_game
     played=False
-    core=formats[p.suffix[1:].lower()]
+    sysid=p.parent.name if p.parent.parent==gaming.ROM else None
+    core=gaming.M['systems'][sysid][1] if sysid else formats[p.suffix[1:].lower()]
+    if core=='ppsspp':core='psp'
+    if core=='ports':
+        if p.stem not in ('PortMaster','Mineclonia') and not messagebox.askyesno('Local port','Run '+p.name+'? Only run trusted local software.',default='no'):return
+        return play_port(p)
+    if core=='swanstation' and (gaming.DATA/'DuckStation').is_file() and (gaming.CFG/'use-duckstation').exists():
+        return play_port(p,True)
     d=boost.read()
     if core=='psp':
         if d['mode']!='Balanced':
             try:boost.psp(d)
             except (OSError,UnicodeError):
                 messagebox.showwarning('PixelBoost','PSP settings unavailable. Using emulator settings.')
-        cmd=['flatpak','run','--filesystem='+str(games)+':ro','org.ppsspp.PPSSPP',str(p)]
+        cmd=['flatpak','run','--filesystem='+str(p.parent)+':ro','org.ppsspp.PPSSPP',str(p)]
     else:
-        lib=next(Path('/usr/lib').glob('*/libretro/*'+core+'*_libretro.so'),None)
+        name={'mupen':'mupen64plus_next','genesis':'genesis_plus_gx','bsnes':'snes9x'}.get(core,core)
+        lib=gaming.core(name) or next(Path('/usr/lib').glob('*/libretro/*'+core+'*_libretro.so'),None)
         if not lib: return messagebox.showinfo('Missing core','Run setup in repair mode to install '+core)
         cfg=games.parent/'.config/visute/pad.cfg'
         cfg.write_text('input_joypad_driver = "udev"\ninput_player1_joypad_index = "0"\ninput_player1_l_x_plus_axis = "+0"\ninput_player1_l_x_minus_axis = "-0"\ninput_player1_l_y_plus_axis = "+1"\ninput_player1_l_y_minus_axis = "-1"\n'+''.join(f'input_player1_{b}_btn = "{i}"\n' for i,b in zip([0,1,2,3,4,5,7,8],'b a y x l r select start'.split()))+''.join(f'input_player1_{b}_axis = "{a}"\n' for b,a in zip('left right up down'.split(),['-0','+0','-1','+1'])))
+        if (gaming.CFG/'retroarch.cfg').exists():cfg.write_text((gaming.CFG/'retroarch.cfg').read_text())
         with cfg.open('a') as out:out.write(boost.config(d))
         cmd=['retroarch','-f','--appendconfig',str(cfg),'-L',str(lib),str(p)]
     in_game=True

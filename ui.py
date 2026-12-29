@@ -1,3 +1,4 @@
+import glass, gaming
 import city
 from tkinter import filedialog
 import updater
@@ -13,7 +14,7 @@ from functools import lru_cache
 BASE=Path(__file__).resolve().parent
 CONF=Path.home()/'.config/visute'
 CONF.mkdir(exist_ok=True,parents=True)
-G='#c0ff51'; W='#f8f9ff'; M='#b6b5c8'; BG='#090a10'; P='#181921'
+G='#7afad3'; W='#f4faff'; M='#b3cadd'; BG='#070f1d'; P='#16263b'
 SYSTEMS=[
  ('GAME BOY ADVANCE','mGBA','mgba',0),('NES','Nestopia','nestopia',1),
  ('GAME BOY COLOR','Gambatte','gambatte',2),('SNES','bsnes','bsnes-mercury-performance',3),
@@ -47,12 +48,18 @@ class Screen:
             if x<=e.x/self.s<=x+w and y<=e.y/self.s<=y+h:return fn()
     def clear(self):
         self.c.delete('all');self.refs=[];self.hits=[]
+        home=getattr(self,'page',-1)==0
+        self.wall=self.background(home)
+        self.c.create_image(0,0,anchor='nw',image=self.wall)
+    @lru_cache(2)
+    def background(self,home):
+        return ImageTk.PhotoImage(glass.scene(home).resize((round(1600*self.s),round(900*self.s))))
     def rect(self,x,y,w,h,color=P,border='',r=16):
         pts=[x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y]
         self.c.create_polygon(*[i*self.s for i in pts],smooth=True,fill=color,outline=border,width=max(1,4*self.s))
     def txt(self,x,y,t,size=24,col=W,anchor='w',style='bold',limit=0):
         import tkinter.font as font
-        f=('DejaVu Sans',-max(9,int(size*self.s)),style)
+        f=('DejaVu Sans Mono' if t.startswith('>') else 'DejaVu Sans',-max(9,int(size*self.s)),style)
         if limit:
             ft=font.Font(font=f)
             if ft.measure(t)>limit*self.s:
@@ -62,7 +69,7 @@ class Screen:
         return self.c.create_text(x*self.s,y*self.s,text=t,font=f,fill=col,anchor=anchor)
     def brand(self):
         for x in (46,75):self.c.create_polygon(*[n*self.s for n in (x,61,x+19,31,x+41,31,x+22,61)],fill=G)
-        self.txt(121,46,'VISUTE',35,style='bold italic')
+        self.txt(121,49,'VISUTE_',32,style='bold italic')
     def button(self,x,y,w,t,fn,active=False):
         self.rect(x,y,w,64,G if active else P,'' if active else '#484957')
         self.txt(x+w/2,y+32,t,23,BG if active else W,'center')
@@ -85,7 +92,7 @@ class Screen:
             x=36+514*(n%3);y=291+207*(n//3)
             self.rect(x,y,496,185,'#12131b',G if n==focus else '#404251')
             if i>=0:self.pic(x+12,y+12,194,160,i=i)
-            else:self.txt(x+95,y+93,'16 BIT',36,'#b09afa','center','bold italic')
+            else:self.txt(x+95,y+93,'> '+code[:4].upper(),25,'#b09afa','center','bold italic')
             self.txt(x+218,y+78,title.replace('GAME BOY ','GAME BOY\n'),23,limit=259)
             self.txt(x+218,y+142,name,21,M)
             if chosen is not None:self.txt(x+449,y+30,'☑' if code in chosen else '☐',31,G if code in chosen else M)
@@ -95,6 +102,8 @@ class Wizard(Screen):
         super().__init__(root)
         self.stage=0;self.pos=0;self.chosen={'mgba','nestopia'}
         self.items=[i for i in SYSTEMS if i[2]!='psp' or platform.machine()=='aarch64' and os.sys.maxsize>2**32]
+        self.items.extend([('Nintendo DS','melonDS','melonds',-1),('PlayStation','SwanStation','swanstation',-1),('Dreamcast','Flycast','flycast',-1)])
+        self.chosen={i[2] for i in self.items}
         self.draw()
     def toggle(self,n):
         self.pos=n;code=self.items[n][2]
@@ -118,7 +127,7 @@ class Wizard(Screen):
             x=48+389*n
             self.txt(x,130,('✓' if n<self.stage else str(n+1))+'   '+name,27,G if n==self.stage else W if n<self.stage else M)
             self.rect(x,164,348,4,G if n<=self.stage else '#353644',r=1)
-        self.txt(40,224,['Network connection','Check your display','Choose your emulators','Review installation'][self.stage],50)
+        self.txt(40,224,['Network connection','Check your display','Choose extra downloads','Review installation'][self.stage],50)
         if self.stage==2:
             off=self.pos//6*6;self.tiles(self.items[off:off+6],self.pos-off,self.chosen,lambda n:self.toggle(n+off))
             self.txt(45,741,'Arrows to browse    /    Space to select    /    Down for more systems',21,M)
@@ -135,9 +144,9 @@ class Wizard(Screen):
                 self.txt(100,486,'Check all four edges of this screen.',27)
                 self.txt(100,550,'Press Enter if everything is visible.',25,M)
             else:
-                self.txt(100,379,f'{len(self.chosen)} emulators selected',34,G)
-                for n,(_,name,code,_) in enumerate(i for i in self.items if i[2] in self.chosen):self.txt(100,447+31*n,name,22)
-                self.txt(44,750,'Optional packages depend on availability. PPSSPP uses Flathub.',21,M)
+                self.txt(100,379,f'{len(self.chosen)} downloads enabled',34,G)
+                for n,(_,name,code,_) in enumerate(i for i in self.items if i[2] in self.chosen):self.txt(100+(n//5)*345,445+44*(n%5),name,21)
+                self.txt(44,750,'System packages are installed separately. PPSSPP uses Flathub.',21,M)
         self.button(45,812,215,'Esc   Back',lambda:self.key('escape'))
         self.button(1195,812,365,'Install selected  →' if self.stage==3 else 'Enter   Continue  →',lambda:self.key('return'),True)
 if __name__=='__main__':
@@ -152,7 +161,9 @@ class Launcher(Screen):
         self.favs=set(self.data.get('favorites',[]));self.files=[]
         self.refresh();self.tick();self.poll()
     def refresh(self):
-        self.files=sorted((p for p in self.api.games.iterdir() if p.is_file() and p.suffix[1:].lower() in self.api.formats and (not self.only or p.name in self.favs)),key=lambda p:(self.data.get('recent',[self.data.get('last')]).index(p.name) if p.name in self.data.get('recent',[self.data.get('last')]) else 999,p.name.lower()))
+        items=[p for p in self.api.games.iterdir() if p.is_file() and p.suffix[1:].lower() in self.api.formats]
+        if hasattr(self.api,'systems_files'):items.extend(self.api.systems_files())
+        self.files=sorted((p for p in items if (not self.only or p.name in self.favs)),key=lambda p:(self.data.get('recent',[self.data.get('last')]).index(p.name) if p.name in self.data.get('recent',[self.data.get('last')]) else 999,p.name.lower()))
         if self.page!=4:self.pos=0
         self.draw()
     def save(self):
@@ -212,7 +223,11 @@ class Launcher(Screen):
             if self.page!=3:return
             self.draw()
             if isinstance(data,str):return messagebox.showerror('Update unavailable',data)
-            if data is None:return messagebox.showinfo('VISUTE','Your framework is up to date.')
+            if data is None:
+                if not messagebox.askyesno('VISUTE','Already current. Reinstall the launcher and rerun game setup? Your saves, games and personal settings are kept.',default='no'):return
+                data=updater.last_release
+                if not data:return
+                data=dict(data,version='reinstall-'+data['version'])
             tag=data['version']
             if messagebox.askyesno('VISUTE framework update',f"Install {tag} from GitHub?\n\nVISUTE will restart. Games and saves stay in place. Reconnect your phone afterwards. You may be asked for your password.",default='no'):
                 try:(CONF/'update-request').write_text(tag+' '+data['sha256']+'\n')
@@ -221,7 +236,7 @@ class Launcher(Screen):
         threading.Thread(target=worker,daemon=True).start()
         finish()
     def repair(self):
-        if messagebox.askyesno('Setup','Exit to the console and start the setup wizard? Internet access is required.'):
+        if messagebox.askyesno('Setup','Repair missing packages and downloads? Internet access is required.'):
             (CONF/'repair').touch();self.root.destroy()
     def homebrew(self):self.pos=0;self.go(4)
     def get_game(self,key):
@@ -277,6 +292,15 @@ class Launcher(Screen):
     def key(self,k):
         if self.copying:return
         if k=='c':return self.go(5)
+        if k=='u':
+            if self.page!=3:self.go(3)
+            return self.updates()
+        if k=='d':return self.report()
+        if k=='k' and self.page==3:
+            flag=CONF/'use-duckstation'
+            if flag.exists():flag.unlink()
+            else:flag.touch()
+            return self.draw()
         if self.page==5 and k in ('return','kp_enter'):
             return self.api.play_city() if city.folder(self.api.games).exists() else self.city_install()
         if k=='tab':return self.go((self.page+1)%4)
@@ -297,7 +321,6 @@ class Launcher(Screen):
             self.pos=(self.pos+dict(left=-1,right=1,up=-3,down=3).get(k,0))%len(catalog.TITLES)
             return self.draw()
         if self.page==3:
-            if k=='u':return self.updates()
             if k in ('g','t','v'):return self.graphics(k)
             return {'a':self.repair,'r':self.refresh}.get(k,lambda:None)()
         if self.page==2:
@@ -320,45 +343,30 @@ class Launcher(Screen):
         self.offset=0;self.motion=0;self.draw()
     def cover(self,p):
         return next((a for a in (p.with_suffix(ext) for ext in ['.jpg','.png','.webp','.jpeg']) if a.is_file()),None)
-    @lru_cache(2)
-    def backdrop(self,art):
-        try:
-            with Image.open(art) as im:
-                if im.width*im.height>16000000:raise ValueError()
-                small=ImageOps.fit(im.convert('RGB'),(160,90)).filter(ImageFilter.GaussianBlur(10))
-        except (ValueError,OSError,Image.DecompressionBombError):
-            if art!=BASE/'drift.webp':return self.backdrop(BASE/'drift.webp')
-            small=Image.new('RGB',(160,90),'#213656')
-        small=Image.blend(small,Image.new('RGB',small.size,'#052353'),.58)
-        return ImageTk.PhotoImage(ImageEnhance.Brightness(small).enhance(.66).resize((int(1600*self.s),int(900*self.s))))
     def shelf(self,p):
-        photo=self.backdrop((self.cover(p) if p else None) or BASE/'drift.webp')
-        self.refs.append(photo);self.c.create_image(0,0,anchor='nw',image=photo)
-        if not p:
-            self.txt(800,220,'NO FAVORITES YET' if self.only else 'READY TO PLAY?',60,W,'center','bold italic')
-            self.txt(800,320,'Press F to show all games.' if self.only else 'Pair your phone and tap Games, or import from local storage.',27,M,'center')
-            self.button(475,440,310,'P   Pair phone',self.api.pair,True)
-            self.button(815,440,310,'I   Import game',self.api.import_game)
-            self.button(645,550,310,'B   Free games',self.homebrew)
-            return
-        total=len(self.files)
-        order=[0,1,-1,2,-2][:min(5,total)]
-        for d in reversed(order):
-            n=(self.pos+d)%total;item=self.files[n]
-            w,h=[(752,424),(506,345),(372,281)][abs(d)]
-            x=800+([0,469,664][abs(d)]*(1 if d>0 else -1))-w/2+getattr(self,'offset',0);y=355-h/2
-            self.rect(x-6,y-6,w+12,h+12,'#101725',G if not d else '#6884a8',22)
-            cover=self.cover(item)
-            if not cover or not self.pic(x,y,w,h,cover):
-                idx={'gba':0,'nes':1,'gb':2,'gbc':2,'sfc':3,'smc':3,'n64':4,'v64':4,'z64':4,'iso':5,'pbp':5,'cso':5}.get(item.suffix[1:].lower(),-1)
-                self.rect(x,y,w,h,['#211f40','#123550','#253455','#443050'][n%4])
-                if idx>=0:self.pic(x+w*.30,y+h*.08,w*.40,h*.60,i=idx)
-                self.txt(x+w*.5,y+h*.8,item.stem,32 if not d else 20,W,'center','bold italic',w-32)
-            self.hits.append((x,y,w,h,lambda n=n:self.pick(n)))
-        self.txt(800,615,('FAVORITES' if self.only else 'YOUR GAMES')+'    /    '+p.suffix[1:].upper()+f'    /    {self.pos+1} of {total}',21,G,'center')
-        self.txt(800,680,p.stem,52,W,'center','bold',1370)
-        self.button(613,735,266,'▶   Play',self.play,True)
-        self.button(896,735,91,'♥' if p.name in self.favs else '♡',self.favorite)
+        self.txt(98,200,'> VISUTE  /  GAME DECK',24,G)
+        title=p.stem.replace('-',' ') if p else ('No favorites' if self.only else 'Ready to play?')
+        self.txt(94,302,title,66,W,limit=800)
+        sub=('PORT' if p.suffix=='.sh' else p.suffix[1:].upper())+f'    /    {self.pos+1:02d} of {len(self.files):02d}' if p else ('F    Show all games' if self.only else 'Pair a phone or import a game to begin.')
+        self.txt(100,389,sub,26,M)
+        self.button(100,462,310,'▶   Launch' if p else 'I   Import game',self.play if p else self.api.import_game,True)
+        self.button(430,462,324,'P   Pair phone',self.api.pair)
+        if p:self.button(774,462,93,'♥' if p.name in self.favs else '♡',self.favorite)
+        for n,(label,detail,fn) in enumerate([('B   Free games','Homebrew collection',self.homebrew),('C   Vice City','Local port setup',lambda:self.go(5)),('M   PC streaming','Moonlight',self.api.stream)]):
+            x=45+n*510
+            self.txt(x+30,654,label,26)
+            self.txt(x+30,699,detail,20,M)
+            self.txt(x+431,674,'↗',33,G)
+            self.hits.append((x,611,490,125,fn))
+        self.txt(46,790,'> '+self.disk,19,G)
+        self.txt(1548,790,'U   Update     /     '+updater.current(),19,M,'e')
+    def report(self):
+        path=CONF/'verification.txt'
+        w=tk.Toplevel(self.root);w.title('System verification')
+        box=tk.Text(w,width=86,height=23,wrap='word',bg=BG,fg=G,font=('DejaVu Sans Mono',12))
+        box.pack(fill='both',expand=True)
+        box.insert('end',path.read_text(errors='replace') if path.exists() else 'Checks run at graphical startup.')
+        box.configure(state='disabled');box.focus_set();w.bind('<Escape>',lambda e:w.destroy());w.grab_set()
     def draw(self):
         self.clear()
         p=self.files[self.pos] if self.files and self.page<2 else None
@@ -373,8 +381,6 @@ class Launcher(Screen):
         if self.page==5:return self.city_view()
         if self.page==4:return self.store_view()
         if self.page==0:
-            self.button(45,735,385,'C   GTA Vice City',lambda:self.go(5))
-            if p:self.button(1190,735,347,'B   Free games',self.homebrew)
             self.txt(800,857,'← →   Browse       Enter / A   Play       H / Y   Favorite       F   Filter       P   Pair phone       I   Import       M   PC streaming',21,W,'center')
             return
         if self.page==1:
@@ -391,7 +397,7 @@ class Launcher(Screen):
                 if not cover or not self.pic(x+8,top+8,272,120,cover):
                     idx={'gba':0,'nes':1,'gb':2,'gbc':2,'sfc':3,'smc':3,'n64':4,'v64':4,'z64':4,'iso':5,'pbp':5,'cso':5}.get(item.suffix[1:].lower(),-1)
                     if idx>=0:self.pic(x+75,top+7,138,119,i=idx)
-                    else:self.txt(x+144,top+68,'16 BIT',32,G,'center')
+                    else:self.txt(x+144,top+68,'> '+item.suffix[1:].upper(),30,G,'center')
                 self.txt(x+13,top+155,('♥ ' if item.name in self.favs else '')+item.stem,20,G if selected else W,limit=260)
                 self.hits.append((x,top,288,184,lambda n=n:self.pick(n+off)))
             if not p:
@@ -403,9 +409,9 @@ class Launcher(Screen):
             self.button(1304,822,246,'I   Import',self.api.import_game)
         elif self.page==2:
             self.txt(42,171,'Emulators',50)
-            self.txt(43,236,'Open setup to change packages. Availability depends on the board and repository.',23,M)
-            self.tiles(SYSTEMS[:6],-1,None,lambda n:self.repair())
-            self.txt(45,842,'Esc   Home    /    Mega Drive also available in setup',23,M)
+            self.txt(43,236,'D   View diagnostic report     /     Enter   Repair packages and missing files',23,M)
+            self.tiles([(name,engine,key,-1) for key,(name,engine,_) in gaming.M['systems'].items() if key!='ports'],-1,None,lambda n:self.report())
+            self.txt(45,842,'Esc   Home    /    Ports and Mineclonia appear in Library',23,M)
             self.button(1150,808,395,'Enter   Open setup',self.repair,True)
         else:
             self.txt(44,164,'Console settings',54)
@@ -416,5 +422,5 @@ class Launcher(Screen):
             self.txt(45,405,'Applies next launch   •   Hold ▶▶ to speed up   •   PSP uses its own speed settings',21,M)
             for n,(t,f) in enumerate([('P   Pair phone',self.api.pair),('W   Toggle hotspot',self.api.hotspot),('I   Import game',self.api.import_game),('B   Free games',self.homebrew),('A   Run setup',self.repair),('R   Refresh library',self.refresh),('V   RetroArch FPS   /   '+('On' if self.visual['fps'] else 'Off'),lambda:self.graphics('v')),('Q   Exit to shell',self.root.destroy)]):
                 self.button(45+n%2*745,455+n//2*90,690,t,f)
-            self.txt(45,842,'Esc   Home     /     '+updater.current(),23,M)
+            self.button(45,812,690,'D   Diagnostics     /     K   PS1 • '+('DuckStation' if (CONF/'use-duckstation').exists() else 'RetroArch'),self.report)
             self.button(790,812,690,'Checking GitHub…' if self.checking else 'U   Check for updates',self.updates,True)

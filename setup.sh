@@ -4,7 +4,6 @@ cd /opt/visute
 printf '\033[2J\033[H\033[96m◆  VISUTE Gaming Console\033[0m\n'
 tr -d '\0' </proc/device-tree/model; echo
 ask(){ read -rp "$1 [Y/n] " reply; [[ $reply != [nN]* ]]; }
-pkg(){ sudo apt-get install -y --no-install-recommends "$@"; }
 mkdir -p "$HOME/Games" "$HOME/.config/visute"
 donefile=$HOME/.config/visute/ready
 if [[ ! -e $donefile || $1 == repair || -e $HOME/.config/visute/repair ]]; then
@@ -25,30 +24,27 @@ if [[ ! -e $donefile || $1 == repair || -e $HOME/.config/visute/repair ]]; then
       else echo "Using bundled $f"; fi
     done
   fi
-  sudo apt-get update
-  pkg xserver-xorg xinit xauth openbox python3-tk python3-aiohttp python3-evdev python3-qrcode python3-pil.imagetk retroarch libgl1-mesa-dri dbus-x11 fonts-dejavu-core x11-xserver-utils dnsmasq-base polkitd alsa-utils
-  choice=$HOME/.config/visute/selection
-  rm -f "$choice"
-  startx /usr/bin/python3 /opt/visute/ui.py -- :0 vt1
-  [[ -f "$choice" ]] || exit 0
-  for row in 'mgba GBA' 'gambatte Game_Boy_Color' 'nestopia NES' 'bsnes-mercury-performance SNES' 'genesisplusgx Mega_Drive' 'mupen64plus-next Nintendo_64'; do
-    read -r core label <<< "$row"
-    if grep -Fxq "$core" "$choice"; then
-      pkg "libretro-$core" || echo "Core unavailable for this system. Skipping."
-    fi
-  done
-  if [[ $(dpkg --print-architecture) == arm64 ]] && grep -Fxq psp "$choice"; then
-    (pkg flatpak && flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub org.ppsspp.PPSSPP) || echo "PSP setup failed. Retry via repair."
+  sudo bash /opt/visute/install-games.sh --system
+  if [[ ! -e $donefile ]]; then
+    rm -f "$HOME/.config/visute/selection"
+    startx /usr/bin/python3 /opt/visute/ui.py -- :0 vt1
+    [[ -f "$HOME/.config/visute/selection" ]] || exit 0
+    cp "$HOME/.config/visute/selection" "$HOME/.config/visute/selection-v10"
   fi
-  echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-visute.rules
-  echo uinput | sudo tee /etc/modules-load.d/visute.conf
-  sudo udevadm control --reload-rules
-  sudo modprobe uinput
-  sudo udevadm trigger --subsystem-match=misc --action=add
-  sudo udevadm settle
-  if ask "Enable automatic local login on boot? Anyone with physical access can use your account."; then sudo raspi-config nonint do_boot_behaviour B2; fi
+  bash /opt/visute/install-games.sh --user
+  cp version "$HOME/.config/visute/gaming-version"
+  if [[ ! -e $donefile ]] && ask "Enable automatic local login on boot? Anyone with physical access can use your account."; then sudo raspi-config nonint do_boot_behaviour B2; fi
   touch "$donefile"
   rm -f "$HOME/.config/visute/repair"
+fi
+if ! cmp -s version "$HOME/.config/visute/gaming-version"; then
+  echo "VISUTE • Installing console software. Your games and saves stay in place."
+  if bash /opt/visute/install-games.sh --first-boot; then
+    cp version "$HOME/.config/visute/gaming-version"
+  else
+    echo "Incomplete setup. Use Settings → A to retry. Offline play remains available."
+    sleep 3
+  fi
 fi
 request=$HOME/.config/visute/update-request
 rm -f "$request"
@@ -58,6 +54,7 @@ if [[ -f $request ]]; then
   rm -f "$request"
   cd "$HOME"
   if sudo /usr/bin/python3 -I /opt/visute/updater.py "$tag" "$digest"; then
+    if [[ $tag == reinstall-* ]]; then rm -f "$HOME/.config/visute/gaming-version"; fi
     echo "Restarting VISUTE. Reconnect your phone after launch."
     sleep 2
   else

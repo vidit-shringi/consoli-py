@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory() as d:
         u.install(info)
     with patch.object(u,'download',return_value=json.dumps(info).encode()):
         assert u.check() is None
+        assert u.check(True)==info
     assert u.current()==info['version'] and (u.APP/'ultra.glsl').is_file()
     with patch.object(u.os,'geteuid',return_value=0),patch('builtins.input',return_value='y'),patch.object(u.subprocess,'run') as ps:
         ps.return_value.returncode=1

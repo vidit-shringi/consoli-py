@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "distribution": "trixie",
+  "packages": [
+    "ca-certificates",
+    "curl",
+    "python3",
+    "xserver-xorg",
+    "xinit",
+    "xauth",
+    "openbox",
+    "python3-tk",
+    "python3-aiohttp",
+    "python3-evdev",
+    "python3-qrcode",
+    "python3-pil.imagetk",
+    "retroarch",
+    "libgl1-mesa-dri",
+    "dbus-x11",
+    "fonts-dejavu-core",
+    "x11-xserver-utils",
+    "dnsmasq-base",
+    "polkitd",
+    "alsa-utils",
+    "mesa-utils",
+    "mesa-vulkan-drivers",
+    "vulkan-tools",
+    "libegl1",
+    "libgles2",
+    "libsdl2-2.0-0",
+    "libopenal1",
+    "libgl1",
+    "flatpak",
+    "luanti",
+    "unzip",
+    "squashfs-tools"
+  ],
+  "optional_packages": [
+    "libretro-mgba",
+    "libretro-nestopia",
+    "libretro-gambatte",
+    "libretro-bsnes-mercury-performance",
+    "libretro-genesisplusgx",
+    "libretro-melonds",
+    "libretro-flycast",
+    "libretro-mupen64plus-next",
+    "libretro-swanstation",
+    "libretro-pcsx-rearmed",
+    "libretro-core-info",
+    "libsfml-audio2.6",
+    "libavcodec61",
+    "libavformat61",
+    "libswscale8",
+    "libswresample5",
+    "libtinyxml2-10",
+    "libglew2.2",
+    "libglu1-mesa",
+    "libportmidi0",
+    "libsdl2-image-2.0-0",
+    "libsdl2-mixer-2.0-0",
+    "libsdl2-ttf-2.0-0",
+    "libarchive13t64",
+    "libcurl4t64",
+    "libpng16-16t64",
+    "libzip5",
+    "libssl3t64",
+    "libzstd1",
+    "libminiupnpc18",
+    "libenet7",
+    "libpcap0.8t64",
+    "libasound2-plugins",
+    "xdg-utils",
+    "libfuse2t64"
+  ],
+  "systems": {
+    "gba": [
+      "Game Boy Advance",
+      "mgba",
+      "gba"
+    ],
+    "nds": [
+      "Nintendo DS",
+      "melonds",
+      "nds"
+    ],
+    "psx": [
+      "PlayStation",
+      "swanstation",
+      "cue chd m3u pbp"
+    ],
+    "dreamcast": [
+      "Dreamcast",
+      "flycast",
+      "gdi cdi chd m3u"
+    ],
+    "n64": [
+      "Nintendo 64",
+      "mupen64plus_next",
+      "n64 z64 v64"
+    ],
+    "psp": [
+      "PSP",
+      "ppsspp",
+      "iso cso pbp"
+    ],
+    "ports": [
+      "Ports",
+      "ports",
+      "sh"
+    ]
+  },
+  "cores": [
+    "mgba",
+    "melonds",
+    "swanstation",
+    "flycast",
+    "mupen64plus_next",
+    "pcsx_rearmed",
+    "nestopia",
+    "gambatte",
+    "genesis_plus_gx",
+    "snes9x"
+  ],
+  "core_url": "https://buildbot.libretro.com/nightly/linux/aarch64/latest/",
+  "psp": {
+    "app": "org.ppsspp.PPSSPP",
+    "backend": "OpenGL",
+    "resolution": 1
+  },
+  "minecraft": [
+    "java-1.7.10",
+    "java-1.12.2",
+    "bedrock-arm64"
+  ],
+  "mineclonia": [
+    "https://content.luanti.org/packages/ryvnf/mineclonia/download/?engine_version=5.10.0",
+    "https://codeberg.org/mineclonia/mineclonia/archive/0.124.1.zip",
+    "https://codeberg.org/mineclonia/mineclonia/archive/v0.124.1.zip"
+  ],
+  "duckstation": "https://api.github.com/repos/stenzek/duckstation/releases/latest",
+  "portmaster": [
+    "https://github.com/PortsMaster/PortMaster-GUI/releases/download/2026.12.16-1557/PortMaster.zip",
+    "08020f6bbe77421d87f32093d5672993c5f5e4f7a24fa9d9ce80b3b883d8c4cf"
+  ],
+  "runtime_url": "https://raw.githubusercontent.com/PortsMaster/PortMaster-New/d86dfad2343b74cf3d6fa86d97086082ab43161d/runtimes/",
+  "runtimes": {
+    "zulu8.86.0.25-ca-jdk8.0.452-linux.aarch64.squashfs": "b1e920247cca319a0e51651bcc8488b8194c5c3e",
+    "zulu17.54.21-ca-jre17.0.13-linux.aarch64.squashfs": "bf1dcf91036dfddbbf705e1fdbe31bea70fd7312",
+    "weston_pkg_0.2.aarch64.squashfs": "92f9b3cd37dcb9bb43c37c0a4eee12d7d0b92e91"
+  }
+}
