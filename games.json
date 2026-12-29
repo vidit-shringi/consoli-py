@@ -85,8 +85,7 @@
     "libxcursor1",
     "libglx-mesa0",
     "libretro-vba-next",
-    "pulseaudio",
-    "moonlight-qt"
+    "pulseaudio"
   ],
   "systems": {
     "gba": [
@@ -164,6 +163,5 @@
     "zulu8.86.0.25-ca-jdk8.0.452-linux.aarch64.squashfs": "b1e920247cca319a0e51651bcc8488b8194c5c3e",
     "zulu17.54.21-ca-jre17.0.13-linux.aarch64.squashfs": "bf1dcf91036dfddbbf705e1fdbe31bea70fd7312",
     "weston_pkg_0.2.aarch64.squashfs": "92f9b3cd37dcb9bb43c37c0a4eee12d7d0b92e91"
-  },
-  "moonlight": "com.moonlight_stream.Moonlight"
+  }
 }

@@ -228,7 +228,7 @@ el('exitGame').onclick=()=>{
  reset();
  if(demo){statusEl.textContent='EXIT • DEMO';return}
  if(!paired||socket?.readyState!==1)return;
- if(confirm('Exit to VISUTE Home? Save your progress first. For PC streaming, close the stream only.'))socket.send('!home')
+ if(confirm('Exit to VISUTE Home? Save your progress first.'))socket.send('!home')
 };
 function connect(){
  if(demo){pointerUI(true);statusEl.textContent='TOUCH DEMO';return}

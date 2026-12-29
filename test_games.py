@@ -31,13 +31,8 @@ with tempfile.TemporaryDirectory() as td:
         for f in g.M['cores']:print('CORE',f,g.core(f))
         print('SOURCE AUDIT deferred:',(g.CFG/'deferred.txt').read_text().splitlines())
 
-import emerald
-doc=emerald.Titles(emerald.SITES['Push Square · PSP'])
+import redblood
+doc=redblood.Titles(redblood.SITES['Push Square · PSP'])
 doc.feed('<script>ad()</script><iframe src="https://ads.test"></iframe><a href="https://tracker.test">Tracker</a><a href="/games/psp/game">My Game</a><a href="/games/foo?track=1">Other</a>')
 assert doc.rows==['My Game']
-assert emerald.NoRedirect().redirect_request(None,None,None,None,None,None) is None
-with patch.object(g.shutil,'which',return_value='/usr/bin/moonlight-qt'):
-    assert g.moonlight()==['moonlight-qt']
-with patch.object(g.shutil,'which',side_effect=[None,'flatpak']),patch.object(g.subprocess,'run',return_value=subprocess.CompletedProcess([],0)):
-    assert g.moonlight()==['flatpak','run',g.M['moonlight']]
-print('Green Emerald isolated reader and Moonlight launch paths passed')
+assert redblood.NoRedirect().redirect_request(None,None,None,None,None,None) is None

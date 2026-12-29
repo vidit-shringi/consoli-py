@@ -1,4 +1,4 @@
-import glass, gaming, emerald, arcade
+import glass, gaming, redblood, arcade
 import city
 from tkinter import filedialog
 import updater
@@ -295,7 +295,7 @@ class Launcher(Screen):
         self.txt(48,553,str(city.folder(self.api.games,key)),21,M,limit=1480)
         self.txt(48,627,self.city_note or missing or 'Ready to launch',24,G,limit=1480)
         self.button(45,717,620,'Enter   Install from folder' if missing else 'Enter   Launch '+title,self.city_action,True)
-        self.button(694,717,420,'M   PC streaming',self.api.stream)
+        self.button(694,717,420,'E   Red Blood',lambda:self.key('e'))
         self.button(1140,717,406,'P   Pair phone',self.api.pair)
         self.txt(48,852,'Esc   Home     /     Left or right   Switch between GTA III and Vice City',22,M)
     def store_view(self):
@@ -303,7 +303,7 @@ class Launcher(Screen):
         page=self.pos//9
         rows=catalog.listing(self.api.games)
         self.txt(46,219,self.disk,22,G)
-        self.button(748,159,365,'E   Green Emerald',lambda:self.key('e'))
+        self.button(748,159,365,'E   Red Blood',lambda:self.key('e'))
         self.button(1150,159,350,f'Next   /   {page+1} of {(len(rows)+8)//9}   →',lambda:self.key('next'))
         for n,item in enumerate(rows[page*9:page*9+9]):
             x=43+n%3*509;y=270+n//3*136
@@ -314,13 +314,14 @@ class Launcher(Screen):
         self.txt(44,731,self.notice,25,W,limit=1460)
         self.txt(44,844,'Arrows   Browse     PgDn   Next page     Enter   Install     Esc   Home',22,M)
         self.button(1200,808,350,'L   Library',lambda:self.go(1),True)
-    def game_action(self,n,reset=False):
+    def game_action(self,n):
         self.pick_game=n
         if n<2:
             self.match=arcade.Game(self,(arcade.Race,arcade.Chase)[n])
         elif n==2:self.api.play_psp_gta()
         elif n==3:self.go(5)
-        else:self.api.stream(('Left 4 Dead','Cricket 07')[n-4],reset)
+        elif n==4:self.key('e')
+        else:self.homebrew()
     def playroom(self):
         self.txt(55,162,'Play now',53)
         self.txt(55,221,'Two offline games included     /     Pair your phone with P before playing',23,M)
@@ -329,8 +330,8 @@ class Launcher(Screen):
             ('Chase 30','CRICKET   •   INCLUDED','Two overs. Three wickets. Score 30.'),
             ('GTA • PSP','PPSSPP   /   OWN COPY','Import or play your GTA PSP game.'),
             ('GTA III / Vice City','CLASSIC   /   OWN COPY','Set up your local files and ARM engine.'),
-            ('Left 4 Dead','PC STREAM   /   OWN COPY','Sunshine app name   •   Left 4 Dead'),
-            ('EA Sports Cricket 07','PC STREAM   /   OWN COPY','Sunshine app name   •   Cricket 07')]
+            ('Red Blood','DOWNLOAD   /   HTTPS','Install a game from a trusted link or ZIP.'),
+            ('Free games','HOMEBREW   /   CATALOG','Download games to play offline.')]
         for i,(title,tag,detail) in enumerate(entries):
             x=52+760*(i%2);y=269+177*(i//2)
             self.rect(x,y,730,155,P,G if self.pick_game==i else '#484745')
@@ -338,18 +339,17 @@ class Launcher(Screen):
             self.txt(x+28,y+76,title,32)
             self.txt(x+28,y+123,detail,21,M)
             self.hits.append((x,y,730,155,lambda i=i:self.game_action(i)))
-        self.txt(55,844,'Arrows   Select       Enter / A   Open       M   Pair PC       R   Change PC on stream tile       Esc / B   Back',22,M)
+        self.txt(55,844,'Arrows   Select       Enter / A   Open       E   Download link       I   Import file       Esc / B   Back',22,M)
     def key(self,k):
         if self.copying:return
         if self.match:return self.match.key(k)
         if k=='5' or (k=='up' and self.page==0 and not self.files):return self.go(6)
         if self.page==6:
             if k in ('return','kp_enter'):return self.game_action(self.pick_game)
-            if k=='r' and self.pick_game>=4:return self.game_action(self.pick_game,True)
             if k in ('left','right','up','down'):
                 self.pick_game=(self.pick_game+dict(left=-1,right=1,up=-2,down=2)[k])%6
                 return self.draw()
-        if k=='e':return emerald.open_reader(self.root,self.homebrew)
+        if k=='e':return redblood.open_reader(self.root,self.homebrew,self.api.games,self.api.refresh_needed)
         if k=='j' and self.page==2:
             flag=CONF/'use-vbam'
             if flag.exists():flag.unlink()
@@ -377,7 +377,6 @@ class Launcher(Screen):
         if k=='l':return self.go(1)
         if k=='w':return self.api.hotspot()
         if k=='b':return self.homebrew()
-        if k=='m':return self.api.stream()
         if k=='q':return self.root.destroy()
         if self.page in (5,6):return
         if self.page==4:
@@ -420,9 +419,9 @@ class Launcher(Screen):
         self.button(448,439,310,'P    Pair phone',self.api.pair)
         if p:self.button(778,439,74,'♥' if p.name in self.favs else '♡',self.favorite)
         self.button(448,533,310,'5   Play now',lambda:self.go(6),True)
-        self.txt(88,563,'E    Green Emerald    ↗',22,'#89dbb9')
-        self.hits.append((75,530,320,64,lambda:self.key('e')))
-        for n,(label,detail,fn) in enumerate([('Free games','Homebrew collection',self.homebrew),('Classic GTA','GTA III  /  Vice City',lambda:self.go(5)),('PC streaming','Moonlight Qt',self.api.stream)]):
+        self.txt(88,563,'I    Import local file    ↗',22,G)
+        self.hits.append((75,530,320,64,self.api.import_game))
+        for n,(label,detail,fn) in enumerate([('Free games','Homebrew collection',self.homebrew),('Classic GTA','GTA III  /  Vice City',lambda:self.go(5)),('Red Blood','Game downloads',lambda:self.key('e'))]):
             x=45+n*502
             self.txt(x+170,698,label,31)
             self.txt(x+170,742,detail,22,M)
@@ -450,7 +449,7 @@ class Launcher(Screen):
         if self.page==5:return self.city_view()
         if self.page==4:return self.store_view()
         if self.page==0:
-            self.txt(1550,840,'← →   Browse      B   Free games      C   GTA      M   Stream      P   Phone      U   Update',20,W,'e')
+            self.txt(1550,840,'← →   Browse      B   Free games      C   GTA      E   Download      P   Phone      U   Update',20,W,'e')
             return
         if self.page==1:
             y=156

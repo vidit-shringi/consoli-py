@@ -134,15 +134,9 @@ def provision():
                 if target.exists() and not alias.exists() and not alias.is_symlink():alias.symlink_to(name)
     else:print('Reduced installation. ARM64 downloads skipped.')
     write(CFG/'deferred.txt','\n'.join(failures),managed=True)
-def moonlight():
-    if shutil.which('moonlight-qt'):return ['moonlight-qt']
-    if shutil.which('flatpak') and subprocess.run(['flatpak','info',M['moonlight']],capture_output=True).returncode==0:
-        return ['flatpak','run',M['moonlight']]
-    return []
 def verify():
     import city
     def report(label,ok):print('OK     ' if ok else 'MISSING',label)
-    report('Moonlight Qt',moonlight())
     print('VISUTE ·',platform.machine(),HOME)
     for cmd in ["retroarch","luanti","flatpak"]:report(cmd,shutil.which(cmd))
     for key in M['cores']:report(key,core(key))

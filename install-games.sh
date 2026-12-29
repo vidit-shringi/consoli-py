@@ -67,13 +67,6 @@ as_player() {
         flatpak install --user --noninteractive -y flathub "$app" || echo 'PPSSPP unavailable. Retry with repair.'
       fi
     fi
-    if ! command -v moonlight-qt >/dev/null && [[ $(dpkg --print-architecture) == arm64 ]]; then
-      app=$(python3 -c 'import json;print(json.load(open("games.json"))["moonlight"])')
-      if ! flatpak info "$app" >/dev/null 2>&1; then
-        flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo &&
-        flatpak install --user --noninteractive -y flathub "$app" || echo 'Moonlight unavailable. Retry via Settings → A.'
-      fi
-    fi
     python3 gaming.py provision
     python3 gaming.py verify | tee "$HOME/.config/visute/verification.txt"
   fi

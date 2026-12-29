@@ -65,14 +65,12 @@ async def exit_home():
         try:await asyncio.sleep(.16)
         finally:device.write(ec.EV_KEY,ec.BTN_MODE,0);device.syn()
     elif keyboard is not None:
-        stream=proc.args[0]=='moonlight-qt' or gaming.M['moonlight'] in proc.args
-        keys=[ec.KEY_LEFTCTRL,ec.KEY_LEFTALT,ec.KEY_LEFTSHIFT,ec.KEY_Q] if stream else [ec.KEY_LEFTALT,ec.KEY_F4]
+        keys=[ec.KEY_LEFTALT,ec.KEY_F4]
         try:
             for k in keys:keyboard.write(ec.EV_KEY,k,1);keyboard.syn()
             await asyncio.sleep(.10)
         finally:
             for k in reversed(keys):keyboard.write(ec.EV_KEY,k,0);keyboard.syn()
-        if stream:return '!STREAM • CLOSE APP'
     else:return '!USE KEYBOARD'
     for _ in range(25):
         if proc.poll() is not None:return '!HOME'
@@ -277,33 +275,6 @@ def play_psp_gta():
             refresh_needed.set()
         except (OSError,ValueError) as e:return messagebox.showerror('PSP import',str(e))
     launch(p)
-
-def stream(title=None,reset=False):
-    global in_game
-    cmd=gaming.moonlight()
-    if not cmd:
-        return messagebox.showinfo('PC streaming','Moonlight Qt missing. Connect to the internet and press 4 then A to repair. Set up Sunshine on your gaming PC.')
-    if title:
-        from tkinter import simpledialog
-        cfg=gaming.CFG/'stream-host'
-        host=cfg.read_text().strip() if cfg.is_file() else ''
-        if reset or not host:
-            host=simpledialog.askstring('Moonlight • '+title,'First pair with M and add an app named '+title+' in Sunshine.\nEnter your PC name or LAN IP. Cancel opens Moonlight.',initialvalue=host,parent=root)
-            if host is None:return stream()
-            host=host.strip()
-            import re
-            if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}',host):
-                return messagebox.showerror('PC streaming','Enter a computer name or IPv4 address.')
-            cfg.write_text(host)
-        cmd=cmd+['stream',host,title]
-    in_game=True
-    root.withdraw()
-    try:run_player(cmd)
-    except (OSError,sp.CalledProcessError) as e:messagebox.showerror('PC streaming',str(e))
-    finally:
-        in_game=False
-        root.deiconify();root.focus_force()
-        dashboard.go(0)
 
 def play_port(p,duck=False):
     global played,in_game

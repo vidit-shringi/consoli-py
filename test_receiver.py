@@ -50,15 +50,15 @@ async def test():
                 assert catalog.source(k).startswith(catalog.HUB) and catalog.source(k).endswith('.gba')
             c.in_game=True
             c.keyboard=MagicMock()
-            for app in ['retroarch','flatpak','moonlight-qt']:
+            for app in ['retroarch','flatpak']:
                 c.active_process=MagicMock(args=[app])
                 c.active_process.poll.side_effect=[None,0]
                 await ws.send_str('!home')
-                assert (await ws.receive_str()).startswith('!STREAM' if app=='moonlight-qt' else '!HOME')
+                assert (await ws.receive_str()).startswith('!HOME')
             assert [x.args[2] for x in c.device.write.call_args_list if x.args[1]==c.ec.BTN_MODE]==[1,0]
-            assert [x.args[2] for x in c.keyboard.write.call_args_list]==[1,1,0,0,1,1,1,1,0,0,0,0]
+            assert [x.args[2] for x in c.keyboard.write.call_args_list]==[1,1,0,0]
             c.in_game=False;c.active_process=None
-            print('Paired Home, PSP shortcut and Moonlight disconnect passed')
+            print('Paired Home, PSP shortcut passed')
             with patch.object(catalog,'fetch',return_value=b'NES\x1a'+bytes(16396)):
                 resp=await client.post('/catalog/nova',headers=headers)
                 assert 'Installed' in await resp.text()
@@ -114,9 +114,4 @@ with tempfile.TemporaryDirectory() as td:
     f=c.games/'Grand Theft Auto - Liberty City Stories.iso'
     f.touch()
     assert c.psp_gta()==f
-    with patch.object(c.gaming,'moonlight',return_value=['moonlight-qt']),patch.object(c,'run_player') as run:
-        (c.gaming.CFG/'stream-host').write_text('gaming-pc')
-        for name in ('Left 4 Dead','Cricket 07'):
-            c.stream(name)
-            run.assert_called_with(['moonlight-qt','stream','gaming-pc',name])
-print('GTA PSP discovery and direct Sunshine game commands passed')
+print('GTA PSP discovery passed')
