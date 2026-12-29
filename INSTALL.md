@@ -82,12 +82,12 @@ The managed RetroArch overlay and ES XML are in ~/.config/visute. EmulationStati
 - **PortMaster** and gptokeyb are installed per player in ~/.local/share/PortMaster. Runtime images go in libs. Handheld-specific launch scripts, mount permissions and firmware integrations may need adaptation on Pi OS. No broad passwordless sudo or automatic privileged mounts are configured.
 - **Minecraft** hooks look for an executable launch.sh in roms/ports/java-1.7.10, java-1.12.2 or bedrock-arm64. Supply a compatible launcher, account and licensed game. The wrapper exports VISUTE_EDITION and VISUTE_RUNTIME_DIR. It does not bypass sign-in or install proprietary assets.
 - **Classic GTA III and Vice City** require trusted compatible ARM64 re3 or reVC executables and original game folders in roms/ports/gta3 and roms/ports/gtavc respectively. Keep data, models, audio and other files together. Use C to import either game. No commercial game is supplied. A Windows installer is insufficient.
-- **PSP** runs PSP editions such as Liberty City Stories, Vice City Stories and Brian Lara 2007 Pressure Play. Cricket 07 for PC/PS2 is not a PSP game. No GTA VI runtime is available for this Pi. M opens the optional Moonlight client for games that a separate compatible PC can actually run.
+- **PSP** runs PSP editions such as Liberty City Stories, Vice City Stories and Brian Lara 2007 Pressure Play. Cricket 07 for PC/PS2 is not a PSP game. No GTA VI runtime is available for this Pi.
 
 
 ## Classic GTA setup
 
-**reVC** is an engine executable that runs the original Vice City data. **re3** plays the corresponding role for GTA III. Neither is a mission or an emulator core. VISUTE does not supply these executables or copyrighted game files. If you only have a working Windows installation, streaming from that PC is the simpler route.
+**reVC** is an engine executable that runs the original Vice City data. **re3** plays the corresponding role for GTA III. Neither is a mission or an emulator core. VISUTE does not supply these executables or copyrighted game files.
 
 1. Connect your drive and press **C**. Switch titles with **←** or **→**.
 2. Press **Enter**. Pick the extracted classic game directory, one level above data and models. Keep audio, text, animations, engine support files and other game files together.
@@ -101,14 +101,24 @@ The managed RetroArch overlay and ES XML are in ~/.config/visute. EmulationStati
 
 The importer checks markers and ARM ELF headers. It cannot verify the source of the binary, all game data or every engine-specific library. If the destination already contains game data, select that same directory to attach a missing engine. Back up incomplete folders before moving them aside. Old ~/Games/ViceCity installations are recognized. Missing asset paths appear on the setup screen. Check **D** and ~/.config/visute/last-port.log for additional details. A missing shared library requires a matching distribution package or compatible engine build. Avoid renaming unrelated libraries to satisfy a version check.
 
-## Streaming and GBA
-
-Setup tries the native moonlight-qt package from configured repositories and falls back to the Flathub client on ARM64. On your PC install [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/). Connect to the same private network and press **M** on the Pi. Select your PC, enter the PIN on that PC, then try 720p at 30 FPS. If the client is unavailable, retry **4 → A** or use the [upstream native installation guide](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-Raspberry-Pi-4). Stream quality depends on hardware decoding and network conditions.
+## GBA
 
 The GBA selection requests mGBA and the VBA-M libretro core on ARM64. Press **3 → J** to toggle the launcher preference. If the extra core is unavailable, mGBA stays usable.
 
-## Green Emerald
+## Red Blood
 
-Press **E**, then **1–4** for a single source. The text reader extracts permitted anchor labels from a fixed HTTPS page. It does not follow remote links or redirects, load external resources, run JavaScript, store cookies or write browser history. Some sites can refuse requests, require scripts or return unrelated text. The source sees your IP and can log requests. DNS, network and OS logs are outside the reader. This is not an anonymity service.
+Open **E** on Home or select **5 → Red Blood**. Use a trusted direct HTTPS link to a file you have permission to download. Paste it in the field, choose Install, check the host and filename and confirm. For a mounted drive choose Local file / ZIP / Torrent. Wait for the installation message. **Esc → L** opens the Library. Use **B** on Home for free homebrew downloads.
 
-VisualBoyAdvance.org, ROMSGames and Push Square are third-party references. The VBA-M project is listed separately. A listing does not establish distribution rights. Press **B** for homebrew downloads from the fixed Libretro and GBAdev catalog. Games remain on disk. Press **I** from Home to import your own supported games.
+- Supported files include GBA, GB, GBC, NES and PSP ISO, CSO or PBP. Simple ZIP archives may contain one supported game plus optional text or images. Archive comments, encrypted files, nested archives, linked paths and executable installers are unsupported. A compressed game needs room for the archive and extracted file during installation.
+- Maximum transfer size is 2 GiB with a 1 GiB storage reserve. Smaller cartridge formats have lower limits. Existing files are never replaced. Imported games are placed in ~/Games. The checks cover format markers and size only. They cannot verify trust, compatibility or ownership. Games are never launched automatically.
+- Use the direct link including its filename extension. Only Internet Archive downloads permit redirects, and only to HTTPS on archive.org or its subdomains. Login pages, peer-only torrents, magnet links and Windows installers do not work. A Windows Vice City executable cannot be converted into a PSP game by renaming or zipping it. For a PSP title use your own [PSP dump](https://www.ppsspp.org/docs/getting-started/dumping-games/) of Vice City Stories or Liberty City Stories. For classic Vice City use **C** with original game assets and a compatible reVC engine.
+- Red Blood is a text reader and game downloader. It does not run page scripts, fetch ads from embedded resources, store cookies or keep a browser history. Reference sites are read only. A game listing does not establish redistribution rights. Servers still receive request details including your IP. DNS and operating system logs are outside the browser.
+- Press Esc to cancel an active transfer. A pending network read may need to time out first. Press Esc again to close.
+
+### Archive metadata and local installation
+
+For content you have permission to download, open **E → Local file / ZIP / Torrent**, choose a local .torrent file, and check the filename and size before confirming. The Pi reads the small metadata file and requests one supported game or ZIP over HTTPS. No torrent client is needed. The console does not contact trackers, connect to peers or seed files. The file must describe a multi-file Internet Archive item with an HTTPS web seed and exactly one supported game or ZIP. The metadata stays on the Pi.
+
+The archive server may refuse a download or require a login. The transfer checks the size against the metadata and applies normal file checks. It does not verify torrent piece hashes or prove authenticity. A matching archive name alone does not establish its contents. Allow about 5 GiB free for a 1.8 GB ZIP with a PSP disc image. If the download fails, use a local copy of your own PSP game.
+
+A PC is optional for file transfer. On a trusted private network, press **P** and open the complete QR link in a browser, including its private fragment. Only one controller session can connect. Use Games → Import your own ROM or cover for an unpacked supported game up to 2 GiB. The connection uses local HTTP. Do not share the QR link. Use Red Blood on the Pi for ZIP and torrent files.

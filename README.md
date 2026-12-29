@@ -4,7 +4,15 @@
 
 Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
 
-## Play now · Preview 12
+## Play now · Preview 14
+
+VISUTE runs games on the Pi. No PC pairing is needed. Press **U** to update from Preview 10–13. Older supported releases use **4 → U**. This replaces the streaming controls and stops installing Moonlight. Already installed applications and personal settings are left in place.
+
+[Red Blood screenshot](https://github.com/vidit-shringi/consoli-py/releases/latest/download/VISUTE-Red-Blood.png) · [Game import guide](INSTALL.md#red-blood)
+
+Press **E** on the Pi. Paste a direct HTTPS file URL into Red Blood and choose **Install**, or select **Local file / ZIP / Torrent**. Confirm the source. After installation, use **Esc → L** to play from Library. To download a curated game without typing a link, press **B** from Home.
+
+For a local Internet Archive .torrent with one supported game, choose **E → Local file / ZIP / Torrent**. Check the source and size before confirming. This uses HTTPS without peers. [Requirements and limitations](INSTALL.md#archive-metadata-and-local-installation)
 
 Press **5** from Home or tap **X** on a paired phone from Home. Move with the arrow keys or D-pad, press **Enter / A** to choose a game and again to start, and **Esc / B** to go back. The first two games run without internet or extra emulators. Use the phone's classic D-pad for precise inputs.
 
@@ -14,8 +22,8 @@ Press **5** from Home or tap **X** on a paired phone from Home. Move with the ar
 | Chase 30 | Score 30 in 12 balls before losing three wickets. Time your stroke to the green band. A or Space plays a drive, right attempts a riskier six. |
 | GTA • PSP | Use PPSSPP on ARM64 with a PSP ISO, CSO or PBP you own. Try Liberty City Stories or Vice City Stories. No reVC required. |
 | GTA III / Vice City | Open the classic ARM port setup. See [engine requirements](INSTALL.md#classic-gta-setup). |
-| Left 4 Dead | Stream your PC copy through a Sunshine app called **Left 4 Dead**. |
-| EA Sports Cricket 07 | Stream your PC copy through a Sunshine app called **Cricket 07**. |
+| Red Blood | Install a supported file or single-game ZIP from a trusted source. |
+| Free games | Select a homebrew game, then press Enter to download it. |
 
 ### PSP import
 
@@ -28,12 +36,6 @@ flatpak install --user flathub org.ppsspp.PPSSPP
 sudo reboot
 ~~~
 
-### PC shortcuts
-
-1. On the PC verify that your games launch normally. Configure [Sunshine applications](https://docs.lizardbyte.dev/projects/sunshine/latest/) using the exact names in the table. For [Left 4 Dead](https://store.steampowered.com/app/500/Left_4_Dead/) on Steam you can use Steam's game launch shortcut. For Cricket 07 select your installed game executable and its working directory.
-2. Connect the Pi and PC to the same private network. Press **M** on the Pi, select the PC and enter the PIN in Sunshine. Verify that you can open the game directly in Moonlight. Close Moonlight with Alt+F4.
-3. Press **5** and select the PC game. Enter the paired computer name or IPv4 address. The two shortcuts share this setting. Use **R** on a streaming tile to change it. If you prefer to open the PC desktop and launch the game yourself, use **M** instead.
-
 The Pi does not include commercial games, bypass sign-in or run Windows games locally. Both offline games are original VISUTE titles. Hardware performance and individual controller mappings need testing on a real Pi.
 
 ## Obsidian · Preview 11
@@ -45,8 +47,7 @@ Press **U** from Home on Preview 10. On older supported versions press **4 → U
 | Key | Action |
 | --- | --- |
 | C then ← or → | Choose classic GTA III or Vice City. Press Enter to select your data folder and supply the trusted ARM engine if needed. |
-| M | Launch Moonlight Qt. Pair with Sunshine on a gaming PC. |
-| E | Open Green Emerald, a restricted text reader. Select a source to request its titles. |
+| E | Open Red Blood for direct links, ZIPs and text-only reference listings. |
 | B | Install from the curated homebrew list. Page Down shows more GBA titles. |
 | 3 then J | Switch between mGBA and VBA-M when installed. |
 | D | Check packages, game files and GPU status. |
@@ -69,13 +70,12 @@ Preview 11 can still launch a prepared ~/Games/ViceCity folder. Keep a backup be
 
 On your paired phone choose **Layout → GTA • Dual sticks** in landscape. The left stick moves or steers and the right stick is for the camera. Digital LT/RT send full trigger values. L/R are shoulders. L3/R3 are separate buttons. The face buttons use Xbox positions in this mode. Select gamepad in the game and bind actions if necessary. Switch back to Pro for retro games. Save before Exit.
 
-## Preview 8 · Exit, GBA and PC streaming
+## Preview 8 · Exit and GBA
 
 Save your progress in-game first. Tap **⌂ Exit** on the paired gamepad and confirm. RetroArch uses the virtual pad's tenth button. The keyboard fallback is Esc. PPSSPP uses Alt+F4 in Openbox. Check the TV for prompts. VISUTE returns Home when the emulator closes. This does not force-kill a frozen emulator or create save states.
 
 Press **B** and **Page Down** for nine more GBA games. These download on demand from [Homebrew Hub](https://github.com/gbadev-org/games/tree/5959586dbc2faf0e4e60351bc5761242ebccae2d/entries). Each developer retains their own license. No commercial game downloads are included. Press I to import your own supported game files.
 
-Preview 11 attempts Moonlight Qt installation on ARM64. For manual setup see [Moonlight Qt for Raspberry Pi](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-Raspberry-Pi-4). Set up [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/) on a PC capable of playing your games. Keep both devices on the same private network. Press **M** on Home, choose your computer and enter the pairing PIN in Sunshine on the PC. Choose Desktop or an app. Try 720p and 30 FPS. Phone Exit sends Ctrl+Alt+Shift+Q to disconnect the stream. Close the Moonlight window on the Pi with Alt+F4 to return Home. The PC runs the games and may keep them running after disconnect. Gamepad mapping and hardware decoding are unverified.
 
 ## Framework updates
 
