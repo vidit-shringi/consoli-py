@@ -4,6 +4,38 @@
 
 Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
 
+## Play now · Preview 12
+
+Press **5** from Home or tap **X** on a paired phone from Home. Move with the arrow keys or D-pad, press **Enter / A** to choose a game and again to start, and **Esc / B** to go back. The first two games run without internet or extra emulators. Use the phone's classic D-pad for precise inputs.
+
+| Tile | What to do |
+| --- | --- |
+| Dusk Circuit | Change lanes with left and right. Tap A or Space repeatedly to accelerate. Down brakes. Beat the rival over 1.5 km while avoiding traffic. |
+| Chase 30 | Score 30 in 12 balls before losing three wickets. Time your stroke to the green band. A or Space plays a drive, right attempts a riskier six. |
+| GTA • PSP | Use PPSSPP on ARM64 with a PSP ISO, CSO or PBP you own. Try Liberty City Stories or Vice City Stories. No reVC required. |
+| GTA III / Vice City | Open the classic ARM port setup. See [engine requirements](INSTALL.md#classic-gta-setup). |
+| Left 4 Dead | Stream your PC copy through a Sunshine app called **Left 4 Dead**. |
+| EA Sports Cricket 07 | Stream your PC copy through a Sunshine app called **Cricket 07**. |
+
+### PSP import
+
+On a new installation include PSP in the emulator selection. If you previously skipped it, see the manual command below. The GTA tile looks in ~/Games and ~/roms/psp for a PSP filename containing GTA or Grand Theft Auto. It opens the first match. For a second title use Library. With no match, pick a game from local storage or a mounted USB drive. Keep at least 1 GiB free beyond the file size. Let the copy finish before removing your drive. A matching filename does not verify game contents.
+
+If Flathub is configured but PPSSPP is missing, exit with Q from Home and run as your normal user, then reboot.
+
+~~~bash
+flatpak install --user flathub org.ppsspp.PPSSPP
+sudo reboot
+~~~
+
+### PC shortcuts
+
+1. On the PC verify that your games launch normally. Configure [Sunshine applications](https://docs.lizardbyte.dev/projects/sunshine/latest/) using the exact names in the table. For [Left 4 Dead](https://store.steampowered.com/app/500/Left_4_Dead/) on Steam you can use Steam's game launch shortcut. For Cricket 07 select your installed game executable and its working directory.
+2. Connect the Pi and PC to the same private network. Press **M** on the Pi, select the PC and enter the PIN in Sunshine. Verify that you can open the game directly in Moonlight. Close Moonlight with Alt+F4.
+3. Press **5** and select the PC game. Enter the paired computer name or IPv4 address. The two shortcuts share this setting. Use **R** on a streaming tile to change it. If you prefer to open the PC desktop and launch the game yourself, use **M** instead.
+
+The Pi does not include commercial games, bypass sign-in or run Windows games locally. Both offline games are original VISUTE titles. Hardware performance and individual controller mappings need testing on a real Pi.
+
 ## Obsidian · Preview 11
 
 ![VISUTE Home captured on a virtual display](https://github.com/vidit-shringi/consoli-py/releases/latest/download/VISUTE-Home.png)
