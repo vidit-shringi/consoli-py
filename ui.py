@@ -1,4 +1,4 @@
-import glass, gaming, redblood, arcade
+import glass, gaming, redblood, arcade, ludo
 import city
 from tkinter import filedialog
 import updater
@@ -170,7 +170,21 @@ class Launcher(Screen):
     def save(self):
         self.data['favorites']=sorted(self.favs)
         tmp=CONF/'library.tmp';tmp.write_text(json.dumps(self.data));tmp.replace(CONF/'library.json')
+    def open_table(self):
+        self.page=7;self.table_version=-1;self.table_qr=None
+        url=self.api.table_url()
+        if url:
+            import qrcode
+            raw=qrcode.make(url,box_size=5,border=4).get_image()
+            scale=max(1,int(264*self.s/(raw.width/5)))
+            side=raw.width//5*scale
+            self.table_qr=ImageTk.PhotoImage(raw.resize((side,side),Image.Resampling.NEAREST))
+        self.api.room.reset()
+        self.draw()
     def poll(self):
+        if self.page==7:
+            snap=self.api.room.state()
+            if snap['v']!=self.table_version:self.draw()
         if hasattr(self.api,'events') and not self.api.events.empty():
             k=self.api.events.get_nowait()
             if k=='l' and self.page==0:k='5'
@@ -178,7 +192,7 @@ class Launcher(Screen):
                 self.key(k)
         self.root.after(40,self.poll)
     def tick(self):
-        if self.match:
+        if self.match or self.page==7:
             self.root.after(500,self.tick);return
         if not self.city_result.empty():
             self.city_note=self.city_result.get_nowait();self.copying=False;self.draw()
@@ -259,7 +273,7 @@ class Launcher(Screen):
     def city_action(self):
         if self.city_ready():return self.city_install()
         self.api.play_city(self.city_key)
-    def city_install(self):
+    def city_install(self,auto=False):
         if self.copying:return
         key=self.city_key
         title,engine,marker=city.PORTS[key]
@@ -268,6 +282,15 @@ class Launcher(Screen):
         src=Path(name);external=None
         try:
             city.assets(src,key)
+            if auto:
+                if not messagebox.askyesno('Third-party ARM64 engine','Download '+engine+' and its support files from Jai-JAP/RPi-GTA-re? Only continue if you trust this source. Your original directory stays unchanged.',default='no'):return
+                self.copying=True;self.city_note='Downloading and verifying engine…';self.draw()
+                def prepare():
+                    try:msg=city.automatic(src,self.api.games,key)
+                    except Exception as e:msg='Setup failed • '+str(e)
+                    self.city_result.put(msg)
+                threading.Thread(target=prepare,daemon=True).start()
+                return
             try:city.lookup(src,engine)
             except ValueError:
                 choice=filedialog.askopenfilename(title='Choose trusted ARM Linux '+engine+' engine')
@@ -290,12 +313,12 @@ class Launcher(Screen):
         self.button(1080,140,465,'←   Switch game   →',self.switch_city)
         self.txt(48,265,self.disk,24,G)
         self.txt(48,355,'1    Select your classic game folder with data/'+marker+' and models/gta3.img.',26)
-        self.txt(48,419,'2    If prompted, choose '+engine+' — the ARM Linux engine for '+title+'.',26)
+        self.txt(48,419,'2    A downloads '+engine+' for ARM64. Enter uses an engine you already have.',26)
         self.txt(48,485,'Keep all original audio, text and other assets. Windows EXE and Definitive Edition files are incompatible.',22,M)
         self.txt(48,553,str(city.folder(self.api.games,key)),21,M,limit=1480)
         self.txt(48,627,self.city_note or missing or 'Ready to launch',24,G,limit=1480)
         self.button(45,717,620,'Enter   Install from folder' if missing else 'Enter   Launch '+title,self.city_action,True)
-        self.button(694,717,420,'E   Red Blood',lambda:self.key('e'))
+        self.button(694,717,420,'A   Get ARM64 engine',lambda:self.city_install(True))
         self.button(1140,717,406,'P   Pair phone',self.api.pair)
         self.txt(48,852,'Esc   Home     /     Left or right   Switch between GTA III and Vice City',22,M)
     def store_view(self):
@@ -324,7 +347,8 @@ class Launcher(Screen):
         else:self.homebrew()
     def playroom(self):
         self.txt(55,162,'Play now',53)
-        self.txt(55,221,'Two offline games included     /     Pair your phone with P before playing',23,M)
+        self.txt(55,221,'P   Pair phone     /     6   Four-player Ludo',23,M)
+        self.button(1110,142,420,'6   Ludo',self.open_table,True)
         entries=[
             ('Dusk Circuit','CAR RACING   •   INCLUDED','Beat your rival through 1.5 km of traffic.'),
             ('Chase 30','CRICKET   •   INCLUDED','Two overs. Three wickets. Score 30.'),
@@ -343,6 +367,12 @@ class Launcher(Screen):
     def key(self,k):
         if self.copying:return
         if self.match:return self.match.key(k)
+        if self.page==7:
+            if k=='escape':
+                self.api.room.reset(False);self.table_qr=None;self.go(0)
+            elif k=='r' and messagebox.askyesno('Ludo','Restart this match?',default='no'):self.api.room.reset()
+            return
+        if k=='6':return self.open_table()
         if k=='5' or (k=='up' and self.page==0 and not self.files):return self.go(6)
         if self.page==6:
             if k in ('return','kp_enter'):return self.game_action(self.pick_game)
@@ -357,6 +387,7 @@ class Launcher(Screen):
             else:return messagebox.showinfo('VBA-M','Core unavailable. Select GBA and rerun setup. mGBA remains available.')
             return self.draw()
         if k=='c':return self.go(5)
+        if self.page==5 and k=='a':return self.city_install(True)
         if self.page==5 and k in ('left','right'):return self.switch_city()
         if k=='u':
             if self.page!=3:self.go(3)
@@ -410,23 +441,19 @@ class Launcher(Screen):
     def cover(self,p):
         return next((a for a in (p.with_suffix(ext) for ext in ['.jpg','.png','.webp','.jpeg']) if a.is_file()),None)
     def shelf(self,p):
-        self.txt(85,191,'> GAME DECK',23,G)
-        title=p.stem.replace('-',' ') if p else ('No favorites' if self.only else 'Ready to play?')
-        self.txt(80,292,title,86 if not p else 62,W,limit=765)
-        sub=('PORT' if p.suffix=='.sh' else p.suffix[1:].upper())+f'    /    {self.pos+1:02d} of {len(self.files):02d}' if p else ('F    Show all games' if self.only else 'Pair a phone or import a game to begin.')
-        self.txt(88,369,sub,27,M)
-        self.button(87,439,335,'▶   Launch' if p else '+   Import game',self.play if p else self.api.import_game,True)
-        self.button(448,439,310,'P    Pair phone',self.api.pair)
-        if p:self.button(778,439,74,'♥' if p.name in self.favs else '♡',self.favorite)
-        self.button(448,533,310,'5   Play now',lambda:self.go(6),True)
-        self.txt(88,563,'I    Import local file    ↗',22,G)
-        self.hits.append((75,530,320,64,self.api.import_game))
-        for n,(label,detail,fn) in enumerate([('Free games','Homebrew collection',self.homebrew),('Classic GTA','GTA III  /  Vice City',lambda:self.go(5)),('Red Blood','Game downloads',lambda:self.key('e'))]):
+        self.txt(87,198,'V I S U T E     /     L O C A L   P L A Y',18,G)
+        self.txt(82,302,'Ready to play?',80,W,limit=786)
+        self.txt(88,386,'One console. Up to four phones.',28,M)
+        self.button(88,458,318,'5    Play now',lambda:self.go(6),True)
+        self.button(432,458,315,'P    Pair phone',self.api.pair)
+        self.button(88,548,659,'6    Ludo      /      Four players',self.open_table)
+        for n,(label,detail,fn) in enumerate([('Library','Your games',lambda:self.go(1)),('Classic GTA','Local setup',lambda:self.go(5)),('Red Blood','Downloads',lambda:self.key('e'))]):
             x=45+n*502
             self.txt(x+170,698,label,31)
             self.txt(x+170,742,detail,22,M)
             self.hits.append((x,651,499,133,fn))
         self.txt(50,840,self.disk.split('/')[-1].strip(),23,G)
+        if p:self.txt(800,840,'Enter    '+p.stem,19,M,'center',limit=620)
     def report(self):
         path=CONF/'verification.txt'
         w=tk.Toplevel(self.root);w.title('System verification')
@@ -435,6 +462,9 @@ class Launcher(Screen):
         box.insert('end',path.read_text(errors='replace') if path.exists() else 'Checks run at graphical startup.')
         box.configure(state='disabled');box.focus_set();w.bind('<Escape>',lambda e:w.destroy());w.grab_set()
     def draw(self):
+        if self.page==7:
+            snap=self.api.room.state();self.table_version=snap['v']
+            return ludo.board(self,snap,self.table_qr)
         self.clear()
         p=self.files[self.pos] if self.files and self.page<2 else None
         if self.page==0:self.shelf(p)
@@ -449,7 +479,7 @@ class Launcher(Screen):
         if self.page==5:return self.city_view()
         if self.page==4:return self.store_view()
         if self.page==0:
-            self.txt(1550,840,'← →   Browse      B   Free games      C   GTA      E   Download      P   Phone      U   Update',20,W,'e')
+            self.txt(1550,840,'B   Free games      I   Import      U   Update',20,W,'e')
             return
         if self.page==1:
             y=156

@@ -39,3 +39,18 @@ with tempfile.TemporaryDirectory() as tmp:
     city.install(dest,games,'gta3',exe)
     assert city.validate(dest,'gta3').is_file()
     print('GTA III, separate engine, pre-created directory and in-place repair passed')
+    assert (city.folder(games)/'data/gta_vc.dat').exists()
+    assert (src/'DATA/GTA_VC.DAT').exists()
+    support=base/'support/wrapper/Data';support.mkdir(parents=True)
+    (support/'New.dat').write_text('test')
+    city.overlay(dest,base/'support')
+    assert (dest/'data/new.dat').read_text()=='test'
+
+if __name__=='__main__' and '--sources' in __import__('sys').argv:
+    import subprocess
+    for key in city.PORTS:
+        with tempfile.TemporaryDirectory() as tmp:
+            engine,support=city.download_port(Path(tmp),key)
+            print('Port archive',key,engine.name,[str(p.relative_to(support)) for p in support.rglob('*') if p.is_file()][:5])
+            for line in subprocess.check_output(['readelf','-d',str(engine)],text=True).splitlines():
+                if 'NEEDED' in line:print(line)

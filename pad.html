@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>VISUTE • Player 1</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>VISUTE • Phone controller</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
 body{margin:0;background:#090a0e;color:white;font:bold 3vmin system-ui;overflow:hidden}
@@ -86,6 +86,20 @@ main[data-mode=gta] #stick,#camera{width:min(40vw,25vh);bottom:5%}
 main[data-mode=gta] .clicks{bottom:1%;width:34%;left:33%}
 main[data-mode=gta] .shoulder,.trigger{height:9%}
 }
+#table:not([hidden]){position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at 50% 102%,color-mix(in srgb,var(--team) 20%,transparent),transparent 68%),#100f13;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3vmin;text-align:center;font-weight:500}
+#table strong{font-size:4vmin;color:var(--team);letter-spacing:.12em}
+#turn{font:500 7vmin system-ui}
+#die{border-radius:20%;background:#f8eddc;box-shadow:0 1.5vmin #af9780,0 3vmin 12vmin #0009;color:#171419;width:32vmin;height:32vmin;display:grid;place-items:center;grid-template-columns:repeat(3,1fr);padding:4vmin;border:none;margin-bottom:1.7vmin}
+#die i{border-radius:50%;background:currentColor;width:5vmin;height:5vmin;opacity:0}
+#die:disabled{background:#756e6c;box-shadow:0 1vmin #453f40}
+#die.spin{animation:tumble .75s ease-out}
+@keyframes tumble{0%{transform:rotate(0) scale(.6)}45%{transform:rotate(210deg) scale(1.13)}100%{transform:rotate(360deg)}}
+#moves{display:flex;gap:2vmin}
+#moves button{width:14vmin;height:10vmin;background:var(--team);border:none;color:#151419;font-size:5vmin}
+#moves button:disabled{opacity:.21}
+#rollNote{color:#ddd4c5;font:500 3.7vmin system-ui}
+#table small{color:#d9d0c8;font-size:3vmin}
+@media(prefers-reduced-motion:reduce){#die.spin{animation:none}}
 </style>
 <main id="surface"><button class="shoulder" data-k="L">L</button><button class="shoulder" data-k="R">R</button><button id="options">Layout ⚙</button><button id="boostOpen">PixelBoost</button>
 <button class="gta trigger" data-k=N>LT</button><button class="gta trigger" data-k=P>RT</button>
@@ -117,6 +131,10 @@ main[data-mode=gta] .shoulder,.trigger{height:9%}
 <footer><button id="primary">Left click</button><button id="secondary">Right click</button></footer>
 </dialog>
 <dialog id="prefs"><strong>VISUTE</strong><label>Controls <select id="layout"><option value="pro">Arcade Pro</option><option value="classic">Classic • GBA / NES</option><option value="gta">GTA • Dual sticks</option><option value="psp">Analog • PSP / N64</option></select></label><label><input type=checkbox id=flip> Swap left and right (except GTA)</label><label><input type=checkbox id=buzz> Vibration if available</label><button onclick="this.closest('dialog').close()">Done</button></dialog>
+<div id="table" hidden><strong id="seat"></strong><div id="turn" aria-live="polite"></div>
+<button id="die" disabled><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button><div id="rollNote"></div>
+<div id="moves"><button>1</button><button>2</button><button>3</button><button>4</button></div>
+<small id="homeCount"></small></div>
 <script>
 const el=id=>document.querySelector('#'+id),stickPad=el('stick'),surfaceEl=el('surface');
 function configure(){
@@ -230,21 +248,68 @@ el('exitGame').onclick=()=>{
  if(!paired||socket?.readyState!==1)return;
  if(confirm('Exit to VISUTE Home? Save your progress first.'))socket.send('!home')
 };
+let seat=0,tableState=null
+const team=['Rose','Jade','Amber','Sky'],paints=['#ff747c','#54dfae','#ffd16e','#76abff']
+const pipSets=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]]
+function face(n){
+ const dots=el('die').querySelectorAll('i')
+ dots.forEach((dot,i)=>dot.style.opacity=pipSets[n].includes(i)?1:0)
+ el('die').setAttribute('aria-label','Roll dice. Showing '+n)
+}
+function tableAction(cmd){
+ const s=tableState
+ if(!s||s.turn!==seat||!s.online.every(Boolean)||s.rolling||s.winner!==null||socket.readyState!==1)return
+ socket.send('~'+s.v+':'+cmd)
+}
+function showTable(s){
+ const was=tableState
+ tableState=s.active?s:null
+ el('table').hidden=!s.active
+ if(!s.active){reset();return}
+ if(!was){
+   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
+   reset()
+ }
+ el('table').style.setProperty('--team',paints[seat])
+ const ready=s.online.every(Boolean),mine=s.turn===seat,finished=s.winner!==null
+ el('seat').textContent='P'+(seat+1)+'   /   '+team[seat].toUpperCase()
+ el('turn').textContent=finished?team[s.winner]+' wins!':!ready?s.online.filter(Boolean).length+' of 4 connected':mine?'Your turn':team[s.turn]+' to play'
+ el('die').disabled=!ready||!mine||finished||!!s.die
+ const spinning=s.rolling&&ready
+ el('die').classList.toggle('spin',spinning)
+ face(s.last||1)
+ el('rollNote').textContent=finished?'Match complete':!ready?'Scan the TV code to join':spinning?s.note:!mine?'Waiting for '+team[s.turn]:s.die?'Choose a token':'Tap the die to roll'
+ el('moves').querySelectorAll('button').forEach((b,n)=>{
+   b.disabled=!ready||!mine||finished||!s.legal.includes(n)
+   b.onclick=()=>tableAction(n)
+ })
+ el('homeCount').textContent=s.pieces[seat].filter(d=>d===56).length+' / 4 home'
+ if(ready&&mine&&(!was||was.turn!==seat||!was.online.every(Boolean)))globalThis.navigator?.vibrate?.(45)
+}
+el('die').onclick=()=>tableAction('roll')
+function authKey(){
+ try{
+   const id=sessionStorage.visuteSeat||(sessionStorage.visuteSeat=Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-'))
+   return location.hash.slice(1)+':'+id
+ }catch{return location.hash.slice(1)}
+}
 function connect(){
  if(demo){pointerUI(true);statusEl.textContent='TOUCH DEMO';return}
  if(!location.hash){statusEl.textContent='Scan the Pi QR';return}
  socket=new WebSocket('ws://'+location.host+'/play');
- socket.onopen=()=>socket.send(location.hash.slice(1));
+ socket.onopen=()=>socket.send(authKey());
  socket.onmessage=e=>{
+ if(e.data.startsWith('~')){showTable(JSON.parse(e.data.slice(1)));return}
  if(e.data.startsWith('$')){el('space').textContent=e.data.slice(1);return}
  if(e.data.startsWith('!')){statusEl.textContent=e.data.slice(1);return}
  if(e.data.startsWith('#')){if(e.data==='#error')saved.textContent='Could not save.';else showBoost(JSON.parse(e.data.slice(1)));return}
  if(e.data==='TOUCHPAD'){pointerUI(paired);return}
- paired=e.data==='P1 • CONNECTED';statusEl.textContent=e.data
+ paired=/^P[1-4] • CONNECTED$/.test(e.data);if(paired){seat=Number(e.data[1])-1;el('table').hidden=true;tableState=null};statusEl.textContent=e.data
 };
- socket.onclose=()=>{paired=false;pointerUI(false);statusEl.textContent='Offline · retrying';reset();setTimeout(connect,1800)}
+ socket.onclose=()=>{if(tableState){el('rollNote').textContent='Reconnecting…';el('die').disabled=true}paired=false;pointerUI(false);statusEl.textContent='Offline · retrying';reset();setTimeout(connect,1800)}
 }
 function send(){
+ if(tableState)return;
  const keys=[...active.values()];
  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',keys.includes(b.dataset.k)));
  if(socket?.readyState===1 && socket.bufferedAmount<256) socket.send(keys.join('')+(gta()?(axis||'|0,0')+(look||',0,0'):axis))

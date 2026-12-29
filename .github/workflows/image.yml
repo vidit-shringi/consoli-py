@@ -17,9 +17,10 @@ jobs:
       - name: Check TV UI, gamepad and receiver
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y fonts-dejavu-core xvfb xauth python3-tk python3-pil.imagetk python3-aiohttp glslang-tools imagemagick
+          sudo apt-get install -y fonts-dejavu-core xvfb xauth python3-tk python3-pil.imagetk python3-aiohttp python3-qrcode glslang-tools imagemagick
           VISUTE_CAPTURE=1 xvfb-run -a -s "-screen 0 1280x720x24" /usr/bin/python3 test_ui.py
           /usr/bin/python3 test_receiver.py
+          /usr/bin/python3 test_ludo.py
           node test_browser.cjs
           python3 test_boost.py
           python3 test_city.py
@@ -33,6 +34,7 @@ jobs:
       - name: Check ARM64 sources without executing downloaded code
         run: |
           python3 test_games.py --sources
+          python3 test_city.py --sources
       - name: Validate shaders and update payload
         run: |
           bash test_shaders.sh
@@ -43,9 +45,9 @@ jobs:
           mv SHA256SUMS hashes64
           bash build.sh armhf
           cat hashes64 >> SHA256SUMS
-          sha256sum VISUTE-framework.zip visute.json VISUTE-Home.png VISUTE-Play.png VISUTE-Red-Blood.png >> SHA256SUMS
+          sha256sum VISUTE-framework.zip visute.json VISUTE-Home.png VISUTE-Play.png VISUTE-Red-Blood.png VISUTE-Ludo.png >> SHA256SUMS
       - name: Publish verified build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json VISUTE-Home.png VISUTE-Play.png VISUTE-Red-Blood.png --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Press 5 for Dusk Circuit and Chase 30 offline. GTA PSP requires your game dump. Press E for Red Blood local downloads. PC streaming removed. ARM64 recommended. See README for hardware limitations. Update in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest
+          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json VISUTE-Home.png VISUTE-Play.png VISUTE-Red-Blood.png VISUTE-Ludo.png --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Press 6 for four-phone Ludo, 5 for local games, C for optional ARM64 engine setup using your own classic GTA assets. GTA PSP requires your game dump. Press E for Red Blood local downloads. PC streaming removed. ARM64 recommended. See README for hardware limitations. Update in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest

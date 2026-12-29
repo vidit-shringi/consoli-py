@@ -60,3 +60,24 @@ ctx.onpointerup({pointerId:12});assert.equal(sent.at(-1),'|0,0,0,-100')
 ctx.onblur();assert.equal(sent.at(-1),'|0,0,0,0')
 ctx.ws.onmessage({data:'$6 GiB free'});assert.equal(els['#space'].textContent,'6 GiB free')
 console.log('Dual sticks, independent release and storage display passed')
+const moveButtons=[{},{},{},{}]
+els['#table'].style={setProperty(){}}
+els['#moves']={querySelectorAll:()=>moveButtons}
+els['#die'].querySelectorAll=()=>[]
+els['#die'].setAttribute=()=>{}
+const table={active:true,v:11,online:[true,true,true,true],turn:0,winner:null,die:0,last:0,rolling:false,legal:[],pieces:Array.from({length:4},()=>[-1,-1,-1,-1])}
+ctx.ws.onmessage({data:'P3 • CONNECTED'})
+const render=()=>ctx.ws.onmessage({data:'~'+JSON.stringify(table)})
+render()
+assert(els['#die'].disabled)
+table.turn=2;render()
+assert(!els['#die'].disabled)
+els['#die'].onclick()
+assert.equal(sent.at(-1),'~11:roll')
+table.die=6;table.legal=[1];render()
+assert(moveButtons[0].disabled&&!moveButtons[1].disabled)
+moveButtons[1].onclick()
+assert.equal(sent.at(-1),'~11:1')
+table.active=false;render()
+assert(els['#table'].hidden)
+console.log('Phone seats, active die and token selection passed')

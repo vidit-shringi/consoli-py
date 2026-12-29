@@ -1,4 +1,4 @@
-"""Local-only application import. No downloads or privileged execution."""
+"""Local assets and optional unprivileged ARM64 engine setup."""
 from pathlib import Path
 import os, shutil, struct, tempfile
 
@@ -61,7 +61,52 @@ def plan(src,games,key='gtavc',external=None):
     if size+RESERVE>storage(games)['free']:raise ValueError('Not enough room to leave 1 GiB free.')
     return size
 
-def install(src,games,key='gtavc',external=None):
+# Opt-in only. Pinned third-party engine files are never executed by setup.
+RELEASE='https://raw.githubusercontent.com/Jai-JAP/RPi-GTA-re/2aed01f80121b45e4521288d86d857a2707174a9/'
+BLOBS={'gtavc':('4a4e5650a4e2e258412e0868c0f0b847cf6740ba','e538bc53789b20dc59c569eab2ba9a5124062c83'),
+       'gta3':('388a3210362af9e38da9eb40e20654a40f5bab8d','880b014652111c185e8374908a710e096e5011c1')}
+def download_port(tmp,key):
+    import gaming
+    name=PORTS[key][1]
+    for suffix,digest,foldername in zip(('-rel-arm64.zip','-gamefiles.zip'),BLOBS[key],('bin','support')):
+        path=tmp/(name+suffix)
+        gaming.fetch(RELEASE+path.name,path,digest)
+        gaming.unpack(path,tmp/foldername)
+    options=[p for p in (tmp/'bin').rglob('*') if p.is_file() and p.name.lower().startswith(name.lower())]
+    for p in options:
+        try:engine(p,key)
+        except ValueError:continue
+        return p,tmp/'support'
+    raise ValueError('ARM64 executable not found in release.')
+def lowercase(stage):
+    for p in sorted(stage.rglob('*'),key=lambda q:len(q.parts),reverse=True):
+        target=p.with_name(p.name.lower())
+        if p==target:continue
+        if target.exists():raise ValueError('Case collision: '+p.name)
+        p.rename(target)
+def overlay(stage,support):
+    dirs={'anim','audio','data','models','movies','mss','skins','text','txd','neo','modloader'}
+    for p in support.rglob('*'):
+        if not p.is_file():continue
+        parts=[v.lower() for v in p.relative_to(support).parts]
+        if '__macosx' in parts:continue
+        start=next((i for i,v in enumerate(parts) if v in dirs),None)
+        if start is None:
+            if p.suffix.lower() not in ('.ini','.cfg','.txt'):continue
+            start=len(parts)-1
+        dest=stage.joinpath(*parts[start:])
+        if dest.suffix in ('.sh','.exe','.dll','.so') or dest.name in ('revc','re3'):continue
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(p,dest)
+def automatic(src,games,key):
+    if struct.calcsize('P')!=8:raise ValueError('Use ARM64 VISUTE for automatic installation.')
+    if folder(games,key).resolve()==src.resolve():raise ValueError('Select a separate original folder for automatic setup. Use manual mode for in-place repair.')
+    if storage(games)['free']<RESERVE+200*1024**2:raise ValueError('Insufficient staging space.')
+    with tempfile.TemporaryDirectory(dir=games) as tmp:
+        exe,support=download_port(Path(tmp),key)
+        return install(src,games,key,exe,support)
+
+def install(src,games,key='gtavc',external=None,support=None):
     size=plan(src,games,key,external)
     dest=folder(games,key)
     dest.parent.mkdir(parents=True,exist_ok=True)
@@ -76,6 +121,9 @@ def install(src,games,key='gtavc',external=None):
             stage.chmod(0o700)
             if any(p.is_symlink() for p in stage.rglob('*')):raise ValueError('Source changed during copy.')
         name=PORTS[key][1]
+        if not same:
+            lowercase(stage)
+            if support:overlay(stage,support)
         if external:
             candidate=Path(temp)/'engine'
             copy(external,candidate)

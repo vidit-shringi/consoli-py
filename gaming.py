@@ -31,6 +31,10 @@ def configure():
     pad={k+'_btn':str(i) for k,i in zip('b a y x l r select start l3 r3'.split(),[0,1,2,3,4,5,7,8,10,11])}
     pad.update({k+'_axis':v for k,v in zip('left right up down l_x_plus l_x_minus l_y_plus l_y_minus r_x_plus r_x_minus r_y_plus r_y_minus l2 r2'.split(),'-0 +0 -1 +1 +0 -0 +1 -1 +3 -3 +4 -4 +2 +5'.split())})
     settings.update({'input_player1_'+k:v for k,v in pad.items()})
+    settings['input_max_users']='4'
+    for player in range(2,5):
+        settings[f'input_player{player}_joypad_index']=str(player-1)
+        settings.update({f'input_player{player}_'+k:v for k,v in pad.items()})
     cfg=lambda d:''.join(f'{k} = "{v}"\n' for k,v in d.items())
     write(CFG/'retroarch.cfg',cfg(settings),managed=True)
     write(HOME/'.config/retroarch/autoconfig/udev/VISUTE Pad.cfg',cfg({'input_device':'VISUTE Pad','input_driver':'udev',**{'input_'+k:v for k,v in pad.items()}}),managed=True)

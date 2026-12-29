@@ -43,6 +43,15 @@ with tempfile.TemporaryDirectory() as d:
     if os.getenv("VISUTE_CAPTURE"):
         import subprocess
         subprocess.run(["import","-window","root","VISUTE-Home.png"],check=True)
+    api.room=ui.ludo.Room()
+    api.table_url.return_value='http://192.0.2.1:8787/#test-only'
+    launcher.key('6');root.update()
+    assert launcher.page==7 and api.room.active and launcher.table_qr
+    for i in range(4):api.room.connect(i,True)
+    launcher.draw();root.update()
+    if os.getenv("VISUTE_CAPTURE"):
+        subprocess.run(["import","-window","root","VISUTE-Ludo.png"],check=True)
+    launcher.key('escape');root.update();assert not api.room.active
     launcher.key("5");root.update()
     assert launcher.page==6
     if os.getenv("VISUTE_CAPTURE"):

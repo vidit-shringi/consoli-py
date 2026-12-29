@@ -85,10 +85,11 @@ def navigate(before,after):
         except ValueError:x=y=0
         return set(keys+('E' if x>60 else 'W' if x< -60 else '')+('D' if y>60 else 'U' if y< -60 else ''))
     new=state(after)-state(before)
-    for key,action in [('W','left'),('E','right'),('U','up'),('D','down'),('A','return'),('Y','h'),('X','l'),('B','escape')]:
+    for key,action in [('W','left'),('E','right'),('U','up'),('D','down'),('A','return'),('Y','h'),('X','l'),('T','6'),('B','escape')]:
         if key in new and not events.full():events.put_nowait(action)
 token=secrets.token_urlsafe(20)
 owner=None
+device=None
 status='Starting receiver'
 mouse=None
 def pointer(data):
@@ -104,55 +105,93 @@ def pointer(data):
             if value:mouse.write(ec.EV_REL,axis,max(-cap,min(cap,value)))
         mouse.syn()
 
-async def play(req):
+import ludo
+room=ludo.Room()
+seats=[None]*4
+pads=[]
+guests=[None]*4
+def pad_for(i):
+    return pads[i] if i<len(pads) else device if i==0 else None
+def release(i,keys=''):
+    pad=pad_for(i)
+    if pad is not None:apply(pad,keys)
+def update_status():
     global owner,status
+    owner=seats[0]
+    n=sum(x is not None for x in seats)
+    status=f'{n}/4 phones' if n else 'Ready to pair'
+
+async def table_updates(ws,i):
+    version=None;shown=False
+    while not ws.closed:
+        snapshot=room.state()
+        if version!=snapshot['v']:
+            if snapshot['active'] or shown:
+                if not shown:release(i)
+                await ws.send_str('~'+json.dumps(snapshot))
+            shown=snapshot['active'];version=snapshot['v']
+        await asyncio.sleep(.09)
+
+async def play(req):
     if req.headers.get('Origin')!='http://'+req.host or not ipaddress.ip_address(req.remote).is_private: raise web.HTTPForbidden()
-    ws=web.WebSocketResponse(max_msg_size=100,heartbeat=8)
+    ws=web.WebSocketResponse(max_msg_size=128,heartbeat=8)
     await ws.prepare(req)
+    i=None;task=None
     try:
         auth=await ws.receive(timeout=5)
-        if auth.type!=web.WSMsgType.TEXT or not secrets.compare_digest(auth.data.encode(),token.encode()) or owner: return ws
-        owner=ws
-        await ws.send_str('P1 • CONNECTED')
-        if mouse is not None:await ws.send_str('TOUCHPAD')
-        status='Player 1 connected'
+        if auth.type!=web.WSMsgType.TEXT:return ws
+        secret,_,client=auth.data.partition(':')
+        if not secrets.compare_digest(secret.encode(),token.encode()):return ws
+        free=[j for j,v in enumerate(seats) if v is None]
+        if not free:
+            await ws.send_str('!FULL • 4 PHONES');return ws
+        i=next((j for j in free if client and guests[j]==client),free[0])
+        seats[i]=ws;guests[i]=client;room.connect(i,True);update_status()
+        await ws.send_str(f'P{i+1} • CONNECTED')
+        if i==0 and mouse is not None:await ws.send_str('TOUCHPAD')
+        task=asyncio.create_task(table_updates(ws,i))
         held=''
         while not ws.closed:
-            try: m=await ws.receive(timeout=.65 if held else 30)
+            try:m=await ws.receive(timeout=.65 if held else 30)
             except asyncio.TimeoutError:
-                if held: apply(device,'');held=''
+                if held:release(i);held=''
                 continue
-            if m.type!=web.WSMsgType.TEXT: break
-            if m.data=='!storage':
-                await ws.send_str('$'+city.summary(games))
+            if m.type!=web.WSMsgType.TEXT:break
+            data=m.data
+            if room.active:
+                if held:release(i);held=''
+                if data.startswith('~'):
+                    rev,_,action=data[1:].partition(':')
+                    if rev.isascii() and rev.isdigit():room.action(i,int(rev),action)
                 continue
-            if m.data=='!home':
-                apply(device,'');held=''
-                try:await ws.send_str(await exit_home())
-                except OSError:await ws.send_str('!USE KEYBOARD')
+            if data.startswith('~'):continue
+            if data.startswith(('!','@','#')):
+                if i!=0:continue
+                if data=='!storage':
+                    await ws.send_str('$'+city.summary(games));continue
+                if held:release(i);held=''
+                if data=='!home':
+                    try:await ws.send_str(await exit_home())
+                    except OSError:await ws.send_str('!USE KEYBOARD')
+                elif data.startswith('#'):
+                    try:
+                        if data=='#get':d=boost.read()
+                        else:
+                            key,value=json.loads(data[1:]);d=boost.change(key,value)
+                        await ws.send_str('#'+json.dumps(d))
+                    except (ValueError,TypeError,OSError):await ws.send_str('#error')
+                elif data.startswith('@'):pointer(data)
                 continue
-            if m.data.startswith('#'):
-                if held:apply(device,'');held=''
-                try:
-                    if m.data=='#get':d=boost.read()
-                    else:
-                        key,value=json.loads(m.data[1:])
-                        d=boost.change(key,value)
-                    await ws.send_str('#'+json.dumps(d))
-                except (ValueError,TypeError,OSError):
-                    await ws.send_str('#error')
-                continue
-            if m.data.startswith('@'):
-                if held:apply(device,'');held=''
-                pointer(m.data)
-                continue
-            navigate(held,m.data)
-            held=m.data
-            apply(device,held)
-    except (asyncio.TimeoutError,ConnectionError): pass
+            if i==0:navigate(held,data)
+            held=data;release(i,held)
+    except (asyncio.TimeoutError,ConnectionError):pass
     finally:
-        if owner is ws:
-            apply(device,'');owner=None;status='Ready to pair'
+        if task:task.cancel()
+        if i is not None and seats[i] is ws:
+            seats[i]=None;room.connect(i,False);update_status()
+            try:release(i)
+            except OSError:pass
+        if task:await asyncio.gather(task,return_exceptions=True)
         await ws.close()
     return ws
 refresh_needed=threading.Event()
@@ -211,7 +250,10 @@ async def page(req):
 def listen():
     global status,device,mouse,keyboard
     try:
-        device=UInput({ec.EV_KEY:list(buttons.values())+[ec.BTN_MODE],ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]+[(a,AbsInfo(0,0 if v==255 else -v,v,0,0,0)) for a,v in extra.items()]},name='VISUTE Pad',vendor=0x1234,product=0x5653,version=1,bustype=ec.BUS_USB)
+        for _ in range(4):
+            try:pads.append(UInput({ec.EV_KEY:list(buttons.values())+[ec.BTN_MODE],ec.EV_ABS:[(a,AbsInfo(0,-32767,32767,0,0,0)) for a in axes]+[(a,AbsInfo(0,0 if v==255 else -v,v,0,0,0)) for a,v in extra.items()]},name='VISUTE Pad',vendor=0x1234,product=0x5653,version=1,bustype=ec.BUS_USB))
+            except OSError:break
+        device=pads[0] if pads else None
         try:
             mouse=UInput({ec.EV_KEY:[ec.BTN_LEFT,ec.BTN_RIGHT],ec.EV_REL:[ec.REL_X,ec.REL_Y,ec.REL_WHEEL]},name='VISUTE Touchpad')
         except OSError:mouse=None
@@ -347,11 +389,19 @@ def qr(url,title):
     img=ImageTk.PhotoImage(qrcode.make(url,box_size=max(2,min(7,root.winfo_screenheight()//70))).get_image())
     lab=tk.Label(w,image=img);lab.image=img;lab.pack(padx=24,pady=12)
     label(w,title,13).pack(pady=8)
+    before=sum(room.state()['online'])
     def paired():
-        if owner is not None:w.destroy()
+        n=sum(room.state()['online'])
+        if n>before or n==4:w.destroy()
         else:w.after(200,paired)
     if url.startswith('http://'):w.after(200,paired)
     w.bind('<Escape>',lambda e:w.destroy());w.focus_force();w.grab_set()
+def table_url():
+    try:ips=addresses()
+    except (OSError,ValueError,sp.CalledProcessError):return ''
+    if not ips:return ''
+    ip=sorted(ips,key=lambda a:a.startswith('10.42.'),reverse=True)[0]
+    return f'http://{ip}:8787/#{token}'
 def pair():
     ips=addresses()
     if not ips: return messagebox.showinfo('Phone','Connect to Wi-Fi, Ethernet or start the hotspot.')
