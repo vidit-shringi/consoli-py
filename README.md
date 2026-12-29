@@ -4,6 +4,14 @@
 
 Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
 
+## Glass console · Preview 10 and later
+
+[Install and build guide](INSTALL.md) · [Bash installer](install-games.sh) · [Manifest](games.json) · [pi-gen stage](pi-gen-stage.sh) · [Home screen capture](https://github.com/vidit-shringi/consoli-py/releases/latest/download/VISUTE-Home.png)
+
+The console uses a cached glass background and an extruded ASCII mark. Press U from Home to check for updates, D for diagnostics, or 4 then A to retry installation. Previous releases use 4 then U. The first upgrade may download several large packages. Use a stable connection and keep the power on.
+
+ROM directories under ~/roms are scanned alongside ~/Games. Launch Mineclonia, PortMaster and local game hooks from Library. A launcher entry can exist before the matching game is supplied. See INSTALL.md for the complete list of engines, files and restrictions.
+
 ## Preview 9 · Game drive, local Vice City and phone controls
 
 Press **4** or **B** to see usable, used and free GiB on the filesystem containing ~/Games. Usable means space already used plus space available to the current account. System files count towards used space. The phone shows a snapshot when opening Games and after a transfer. The demo cannot read a Pi.
@@ -22,7 +30,7 @@ For PC streaming, install [Moonlight Qt for Raspberry Pi](https://github.com/moo
 
 ## Framework updates
 
-On Preview 7 and later, close your game and connect to the internet. Press **4** for Settings and **U** for Check for updates. Confirm the offered version. Enter your password at the console if prompted. VISUTE restarts after installation. Press P to pair your phone again. The Raspberry Pi OS base and emulator packages are separate.
+On Preview 7 and later, close your game and connect to the internet. Press **4** for Settings and **U** for Check for updates. Confirm the offered version. Enter your password at the console if prompted. VISUTE restarts after installation. Press P to pair your phone again. The base OS remains in place. New frameworks can request system packages at the next launch.
 
 ### Install the updater once on older VISUTE previews
 
@@ -43,7 +51,7 @@ The installer keeps the previous launcher in a directory named /opt/visute.backu
 
 Commit approved changes to main. In [Build VISUTE](https://github.com/vidit-shringi/consoli-py/actions/workflows/image.yml), select Run workflow on main. Changes to build.sh or the workflow itself also trigger publishing on main. Let the current build finish before starting another. Use a fresh run for each release. The action tests the launcher and packages the same files into both SD images and VISUTE-framework.zip. It publishes the archive and visute.json with the latest GitHub release. Users see only a higher preview number or attempt. A normal source edit alone does not ship a framework update.
 
-Keep package.py's file list current. This channel supports flat launcher files for Trixie on both architectures. Future releases requiring new system packages or OS changes need a separate migration. The updater trusts this repository and GitHub HTTPS. SHA-256 detects corrupted downloads but is not an independent signature. Protect main and release permissions.
+Keep package.py's file list current. This channel supports flat launcher files for Trixie on both architectures. Preview 10 adds versioned package provisioning through install-games.sh. The updater trusts this repository and GitHub HTTPS. SHA-256 detects corrupted downloads but is not an independent signature. Protect main and release permissions.
 
 ## Prepare a spare card
 
@@ -52,7 +60,7 @@ Keep package.py's file list current. This channel supports flat launcher files f
 3. Back up the card. Writing erases everything. Use Raspberry Pi Imager → Use custom → select the compressed image → select the correct spare card (16 GB or larger) → write and verify. Keep your Recalbox card intact.
 4. Plug in HDMI and keyboard. Use Ethernet on first boot if possible. Follow Raspberry Pi OS account creation and sign in as the first user on the local console. Standard Pi startup, resizing, localization and account prompts may appear before VISUTE.
 5. The VISUTE Gaming Console banner appears at console login. Check network status. If Wi-Fi is blocked, set the correct WLAN country under raspi-config localization options, then open Network settings to activate a connection. DNS, accurate time and outgoing HTTPS are needed for setup.
-6. Accept GUI installation. After dependencies install, confirm network and display, then use arrows and Space to choose cores in the graphical wizard. Enter advances and confirms. Scroll down for Mega Drive. To add packages later press 3, then Enter. Allow time for APT and optionally Flathub. Enable automatic local login only on a trusted device. Without it, log in each boot. Do not unplug during installation.
+6. Accept GUI installation. After dependencies install, confirm network and display, then use arrows and Space to choose cores in the graphical wizard. Enter advances and confirms. Scroll down for Mega Drive. To repair a download press 3, then Enter. Allow time for APT and optionally Flathub. Enable automatic local login only on a trusted device. Without it, log in each boot. Do not unplug during installation.
 
 ~~~powershell
 Get-FileHash .\VISUTE-arm64.img.xz -Algorithm SHA256
@@ -105,7 +113,7 @@ Home displays recently launched titles first and automatically matches local cov
 | z64, n64, v64 | Mupen64Plus Next |
 | iso, cso, pbp | PPSSPP, ARM64 Flatpak |
 
-Cores are requested from the configured distribution repositories. Some packages may be unavailable. PPSSPP requires a compatible Flathub build and may require Settings → Controls → Control mapping. The phone exposes a digital pad, four face buttons, shoulders, Start and Select. Preview 4 adds a variable analog stick on the same X/Y axes as the D-pad. Some games require additional controls. If RetroArch picks another pad, choose VISUTE Pad on port 1. Use a keyboard for menus.
+Cores use distribution repositories first and the Libretro feed on ARM64. Some packages may be unavailable. PPSSPP requires a compatible Flathub build and may require Settings → Controls → Control mapping. The phone exposes a digital pad, four face buttons, shoulders, Start and Select. Preview 4 adds a variable analog stick on the same X/Y axes as the D-pad. Some games require additional controls. If RetroArch picks another pad, choose VISUTE Pad on port 1. Use a keyboard for menus.
 
 ## Troubleshooting and build
 
