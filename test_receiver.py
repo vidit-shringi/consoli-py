@@ -109,3 +109,14 @@ c.navigate('','A')
 assert c.events.empty()
 c.in_game=False
 asyncio.run(test())
+with tempfile.TemporaryDirectory() as td:
+    c.games=Path(td); c.gaming.CFG=Path(td);c.root=MagicMock();c.dashboard=MagicMock()
+    f=c.games/'Grand Theft Auto - Liberty City Stories.iso'
+    f.touch()
+    assert c.psp_gta()==f
+    with patch.object(c.gaming,'moonlight',return_value=['moonlight-qt']),patch.object(c,'run_player') as run:
+        (c.gaming.CFG/'stream-host').write_text('gaming-pc')
+        for name in ('Left 4 Dead','Cricket 07'):
+            c.stream(name)
+            run.assert_called_with(['moonlight-qt','stream','gaming-pc',name])
+print('GTA PSP discovery and direct Sunshine game commands passed')

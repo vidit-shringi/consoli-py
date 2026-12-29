@@ -1,4 +1,4 @@
-import glass, gaming, emerald
+import glass, gaming, emerald, arcade
 import city
 from tkinter import filedialog
 import updater
@@ -155,12 +155,13 @@ if __name__=='__main__':
 class Launcher(Screen):
     def __init__(self,root,api):
         super().__init__(root)
-        self.api=api;self.data=load();self.page=0;self.pos=0;self.only=False
+        self.match=None;self.pick_game=0;self.api=api;self.data=load();self.page=0;self.pos=0;self.only=False
         self.disk=city.summary(api.games);self.copying=False;self.city_result=queue.Queue();self.city_note='';self.city_key='gtavc'
         self.checking=False;self.motion=0;self.remote=None;self.downloads=queue.Queue();self.notice="Select a title to install";self.downloading=False
         self.favs=set(self.data.get('favorites',[]));self.files=[]
         self.refresh();self.tick();self.poll()
     def refresh(self):
+        if self.match:return
         items=[p for p in self.api.games.iterdir() if p.is_file() and p.suffix[1:].lower() in self.api.formats]
         if hasattr(self.api,'systems_files'):items.extend(self.api.systems_files())
         self.files=sorted((p for p in items if (not self.only or p.name in self.favs)),key=lambda p:(self.data.get('recent',[self.data.get('last')]).index(p.name) if p.name in self.data.get('recent',[self.data.get('last')]) else 999,p.name.lower()))
@@ -172,10 +173,13 @@ class Launcher(Screen):
     def poll(self):
         if hasattr(self.api,'events') and not self.api.events.empty():
             k=self.api.events.get_nowait()
-            if self.root.grab_current() is None and (self.page<2 or k=='escape') and (k!='return' or self.files):
+            if k=='l' and self.page==0:k='5'
+            if self.root.grab_current() is None and (self.page==6 or k=='escape' or (self.page<2 and (k!='return' or self.files))):
                 self.key(k)
         self.root.after(40,self.poll)
     def tick(self):
+        if self.match:
+            self.root.after(500,self.tick);return
         if not self.city_result.empty():
             self.city_note=self.city_result.get_nowait();self.copying=False;self.draw()
         disk=city.summary(self.api.games)
@@ -310,8 +314,41 @@ class Launcher(Screen):
         self.txt(44,731,self.notice,25,W,limit=1460)
         self.txt(44,844,'Arrows   Browse     PgDn   Next page     Enter   Install     Esc   Home',22,M)
         self.button(1200,808,350,'L   Library',lambda:self.go(1),True)
+    def game_action(self,n,reset=False):
+        self.pick_game=n
+        if n<2:
+            self.match=arcade.Game(self,(arcade.Race,arcade.Chase)[n])
+        elif n==2:self.api.play_psp_gta()
+        elif n==3:self.go(5)
+        else:self.api.stream(('Left 4 Dead','Cricket 07')[n-4],reset)
+    def playroom(self):
+        self.txt(55,162,'Play now',53)
+        self.txt(55,221,'Two offline games included     /     Pair your phone with P before playing',23,M)
+        entries=[
+            ('Dusk Circuit','CAR RACING   •   INCLUDED','Beat your rival through 1.5 km of traffic.'),
+            ('Chase 30','CRICKET   •   INCLUDED','Two overs. Three wickets. Score 30.'),
+            ('GTA • PSP','PPSSPP   /   OWN COPY','Import or play your GTA PSP game.'),
+            ('GTA III / Vice City','CLASSIC   /   OWN COPY','Set up your local files and ARM engine.'),
+            ('Left 4 Dead','PC STREAM   /   OWN COPY','Sunshine app name   •   Left 4 Dead'),
+            ('EA Sports Cricket 07','PC STREAM   /   OWN COPY','Sunshine app name   •   Cricket 07')]
+        for i,(title,tag,detail) in enumerate(entries):
+            x=52+760*(i%2);y=269+177*(i//2)
+            self.rect(x,y,730,155,P,G if self.pick_game==i else '#484745')
+            self.txt(x+28,y+32,tag,18,'#87dfc1' if i<2 else G)
+            self.txt(x+28,y+76,title,32)
+            self.txt(x+28,y+123,detail,21,M)
+            self.hits.append((x,y,730,155,lambda i=i:self.game_action(i)))
+        self.txt(55,844,'Arrows   Select       Enter / A   Open       M   Pair PC       R   Change PC on stream tile       Esc / B   Back',22,M)
     def key(self,k):
         if self.copying:return
+        if self.match:return self.match.key(k)
+        if k=='5' or (k=='up' and self.page==0 and not self.files):return self.go(6)
+        if self.page==6:
+            if k in ('return','kp_enter'):return self.game_action(self.pick_game)
+            if k=='r' and self.pick_game>=4:return self.game_action(self.pick_game,True)
+            if k in ('left','right','up','down'):
+                self.pick_game=(self.pick_game+dict(left=-1,right=1,up=-2,down=2)[k])%6
+                return self.draw()
         if k=='e':return emerald.open_reader(self.root,self.homebrew)
         if k=='j' and self.page==2:
             flag=CONF/'use-vbam'
@@ -342,7 +379,7 @@ class Launcher(Screen):
         if k=='b':return self.homebrew()
         if k=='m':return self.api.stream()
         if k=='q':return self.root.destroy()
-        if self.page==5:return
+        if self.page in (5,6):return
         if self.page==4:
             if k in ('next','prior'):
                 self.pos=((self.pos//9+(1 if k=='next' else -1))%((len(catalog.TITLES)+8)//9))*9;return self.draw()
@@ -369,7 +406,8 @@ class Launcher(Screen):
                 self.draw();self.motion=self.root.after(40,self.settle);return
             self.draw()
     def settle(self):
-        self.offset=0;self.motion=0;self.draw()
+        self.offset=0;self.motion=0
+        if not self.match:self.draw()
     def cover(self,p):
         return next((a for a in (p.with_suffix(ext) for ext in ['.jpg','.png','.webp','.jpeg']) if a.is_file()),None)
     def shelf(self,p):
@@ -381,6 +419,7 @@ class Launcher(Screen):
         self.button(87,439,335,'▶   Launch' if p else '+   Import game',self.play if p else self.api.import_game,True)
         self.button(448,439,310,'P    Pair phone',self.api.pair)
         if p:self.button(778,439,74,'♥' if p.name in self.favs else '♡',self.favorite)
+        self.button(448,533,310,'5   Play now',lambda:self.go(6),True)
         self.txt(88,563,'E    Green Emerald    ↗',22,'#89dbb9')
         self.hits.append((75,530,320,64,lambda:self.key('e')))
         for n,(label,detail,fn) in enumerate([('Free games','Homebrew collection',self.homebrew),('Classic GTA','GTA III  /  Vice City',lambda:self.go(5)),('PC streaming','Moonlight Qt',self.api.stream)]):
@@ -407,6 +446,7 @@ class Launcher(Screen):
             if self.page==n:self.rect(x,76,90,5,G,r=1)
             self.hits.append((x,14,170,65,lambda n=n:self.go(n)))
         self.info=self.txt(1555,47,self.api.status[:26]+'    '+time.strftime('%H:%M'),20,W,'e')
+        if self.page==6:return self.playroom()
         if self.page==5:return self.city_view()
         if self.page==4:return self.store_view()
         if self.page==0:

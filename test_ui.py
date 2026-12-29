@@ -43,6 +43,18 @@ with tempfile.TemporaryDirectory() as d:
     if os.getenv("VISUTE_CAPTURE"):
         import subprocess
         subprocess.run(["import","-window","root","VISUTE-Home.png"],check=True)
+    launcher.key("5");root.update()
+    assert launcher.page==6
+    if os.getenv("VISUTE_CAPTURE"):
+        subprocess.run(["import","-window","root","VISUTE-Play.png"],check=True)
+    for i in range(2):
+        launcher.key('return');launcher.key('return');root.update()
+        assert launcher.match.running
+        launcher.key('right');launcher.key('escape');root.update()
+        assert launcher.match is None and launcher.page==6
+        launcher.key('right')
+    launcher.key('return');api.play_psp_gta.assert_called_once()
+    launcher.key('escape')
     launcher.key("c");root.update();assert launcher.page==5 and 'usable' in launcher.disk
     launcher.key("right");assert launcher.city_key=="gta3"
     launcher.key("left");assert launcher.city_key=="gtavc"

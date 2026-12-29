@@ -23,6 +23,7 @@ jobs:
           node test_browser.cjs
           python3 test_boost.py
           python3 test_city.py
+          python3 test_arcade.py
           for f in *.sh; do bash -n "$f"; done
           python3 test_games.py
           tmp=$(mktemp -d)
@@ -42,9 +43,9 @@ jobs:
           mv SHA256SUMS hashes64
           bash build.sh armhf
           cat hashes64 >> SHA256SUMS
-          sha256sum VISUTE-framework.zip visute.json VISUTE-Home.png >> SHA256SUMS
+          sha256sum VISUTE-framework.zip visute.json VISUTE-Home.png VISUTE-Play.png >> SHA256SUMS
       - name: Publish verified build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json VISUTE-Home.png --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Obsidian console, Green Emerald reader, Moonlight Qt and classic GTA local importer. Games, BIOS and proprietary engines are user supplied. ARM64 recommended. See README for hardware limitations. Update in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest
+          gh release create "preview-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" VISUTE*.xz SHA256SUMS VISUTE-framework.zip visute.json VISUTE-Home.png VISUTE-Play.png --target "$GITHUB_SHA" --title "VISUTE Gaming Console · developer preview $GITHUB_RUN_NUMBER" --notes "Press 5 for Dusk Circuit and Chase 30 offline. GTA PSP requires your game dump. Left 4 Dead and Cricket 07 require a paired Sunshine PC and owned games. ARM64 recommended. See README for hardware limitations. Update in Settings with U. Raspberry Pi OS Lite derivative. Image structure checked, hardware boot unverified. Read README before flashing. Base and source details in SHA256SUMS." --latest

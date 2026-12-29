@@ -250,11 +250,52 @@ def play_city(key='gtavc'):
         root.deiconify();root.focus_force()
         dashboard.go(0)
 
-def stream():
+def psp_gta():
+    import re
+    for base in (games,gaming.ROM/'psp'):
+        for p in sorted(base.glob('*')):
+            name=re.sub('[^a-z0-9]','',p.stem.lower())
+            if p.is_file() and p.suffix.lower() in ('.iso','.cso','.pbp') and ('gta' in name or 'grandtheftauto' in name):
+                return p
+
+def play_psp_gta():
+    if not shutil.which('flatpak') or sp.run(['flatpak','info',gaming.M['psp']['app']],capture_output=True).returncode:
+        return messagebox.showinfo('GTA on PSP','PPSSPP is missing. Run setup with 4 then A on ARM64.')
+    p=psp_gta()
+    if not p:
+        name=filedialog.askopenfilename(title='Choose your own GTA PSP dump (Liberty City Stories or Vice City Stories)',filetypes=[('PSP game','*.iso *.cso *.pbp *.ISO *.CSO *.PBP')])
+        if not name:return
+        src=Path(name)
+        if not src.is_file() or src.suffix.lower() not in ('.iso','.cso','.pbp'):return
+        p=gaming.ROM/'psp'/('GTA - '+src.name)
+        try:
+            if src.stat().st_size+city.RESERVE>shutil.disk_usage(games).free:raise ValueError('Leave at least 1 GiB free.')
+            if not messagebox.askyesno('PSP import','Copy '+src.name+' into your PSP library and play?'):return
+            with tempfile.NamedTemporaryFile(dir=p.parent) as tmp:
+                with src.open('rb') as f:shutil.copyfileobj(f,tmp)
+                tmp.flush();os.link(tmp.name,p)
+            refresh_needed.set()
+        except (OSError,ValueError) as e:return messagebox.showerror('PSP import',str(e))
+    launch(p)
+
+def stream(title=None,reset=False):
     global in_game
     cmd=gaming.moonlight()
     if not cmd:
         return messagebox.showinfo('PC streaming','Moonlight Qt missing. Connect to the internet and press 4 then A to repair. Set up Sunshine on your gaming PC.')
+    if title:
+        from tkinter import simpledialog
+        cfg=gaming.CFG/'stream-host'
+        host=cfg.read_text().strip() if cfg.is_file() else ''
+        if reset or not host:
+            host=simpledialog.askstring('Moonlight • '+title,'First pair with M and add an app named '+title+' in Sunshine.\nEnter your PC name or LAN IP. Cancel opens Moonlight.',initialvalue=host,parent=root)
+            if host is None:return stream()
+            host=host.strip()
+            import re
+            if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}',host):
+                return messagebox.showerror('PC streaming','Enter a computer name or IPv4 address.')
+            cfg.write_text(host)
+        cmd=cmd+['stream',host,title]
     in_game=True
     root.withdraw()
     try:run_player(cmd)
