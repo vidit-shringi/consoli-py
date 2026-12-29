@@ -4,9 +4,21 @@
 
 Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
 
-## Play now · Preview 14
+## Preview 15 · Four-phone Ludo
 
-VISUTE runs games on the Pi. No PC pairing is needed. Press **U** to update from Preview 10–13. Older supported releases use **4 → U**. This replaces the streaming controls and stops installing Moonlight. Already installed applications and personal settings are left in place.
+[TV board](https://github.com/vidit-shringi/consoli-py/releases/latest/download/VISUTE-Ludo.png) · [Home](https://github.com/vidit-shringi/consoli-py/releases/latest/download/VISUTE-Home.png)
+
+1. Update with **U**. Connect four phones to the same trusted Wi-Fi network as the Pi, or use **W** to start a local hotspot. No internet is needed for Ludo.
+2. Press **6** on Home or tap Start on the first paired phone. Scan the same TV code on each phone. Phones that are already paired count towards the four. Keep the tabs open.
+3. The fourth connection starts the game. Each player controls four numbered tokens. The active player taps the die, then picks a highlighted number. Watch the board on the TV. The Pi validates each roll and move.
+4. Roll six to enter. A six or capture grants another turn. Stars are safe, shared spaces do not block movement, and landing on opponents outside safety returns them to base. Finish all four tokens by exact count to win.
+5. If someone disconnects, the game pauses. Reopen the same browser tab or rescan the TV code to take a vacant seat. Use **R** on the Pi to restart, **Esc** to leave. A match lasts only while the table is open.
+
+For other games, press **P** once per additional phone. Four virtual gamepads are available when Linux input permissions allow. Player 1 controls launcher navigation, touchpad, graphics settings and Exit. Multiplayer depends on the game and emulator. Only Ludo uses the synchronized dice view.
+
+## Play now
+
+VISUTE runs games on the Pi. No PC pairing is needed. Press **U** to update from Preview 10–14. Older supported releases use **4 → U**. This replaces the streaming controls and stops installing Moonlight. Already installed applications and personal settings are left in place.
 
 [Red Blood screenshot](https://github.com/vidit-shringi/consoli-py/releases/latest/download/VISUTE-Red-Blood.png) · [Game import guide](INSTALL.md#red-blood)
 
@@ -46,7 +58,7 @@ Press **U** from Home on Preview 10. On older supported versions press **4 → U
 
 | Key | Action |
 | --- | --- |
-| C then ← or → | Choose classic GTA III or Vice City. Press Enter to select your data folder and supply the trusted ARM engine if needed. |
+| C then ← or → | Choose classic GTA III or Vice City. Press A for optional ARM64 engine setup or Enter to use a local engine. |
 | E | Open Red Blood for direct links, ZIPs and text-only reference listings. |
 | B | Install from the curated homebrew list. Page Down shows more GBA titles. |
 | 3 then J | Switch between mGBA and VBA-M when installed. |
@@ -141,12 +153,12 @@ Choose Games on the phone or press B on the Pi keyboard to browse 18 homebrew ti
 
 After pairing, tap X to open Library, B to return home, Y to favorite and A to play. Flick the stick or tap directions to browse. Use the keyboard for system settings and emulator exit. Layout offers mirrored controls, classic digital mode, a PSP / N64 layout and vibration when supported. Controls use a single pair of axes. Individual emulators may need mapping.
 
-Home displays recently launched titles first and automatically matches local covers. Send a same-stem JPG, PNG or WebP from Games after uploading the ROM, up to 8 MiB and 8 megapixels. Example: Orbit.gba and Orbit.jpg. No external artwork service is required. If a cover is missing, VISUTE uses system art. The illustrated example games are not included.
+Library displays recently launched titles first and automatically matches local covers. Send a same-stem JPG, PNG or WebP from Games after uploading the ROM, up to 8 MiB and 8 megapixels. Example: Orbit.gba and Orbit.jpg. No external artwork service is required. If a cover is missing, VISUTE uses system art. The illustrated example games are not included.
 
 ## Play
 
 - Use arrows and Enter in the library. Tab cycles between Home, Library, Emulators and Settings. Press H to favorite, F to filter, P to pair, I to import, W for hotspot, B for homebrew or Q to exit. Place a same-name .jpg or .png next to a ROM for its cover. The racing artwork is a stock background. Play starts the emulator, with save behavior governed by that emulator. Esc closes a QR dialog. Exit returns to the shell. Shut down with sudo poweroff.
-- Choose Phone, select the Pi's LAN address if prompted and scan the code with your camera. Allow access to your local network. Keep the controller tab open. One player per session. Use the keyboard to start a game and leave the emulator (RetroArch may require Esc twice).
+- Choose Phone, select the Pi's LAN address if prompted and scan the code with your camera. Allow access to your local network. Keep the controller tab open. Up to four phones can join. Use the keyboard to start a game and leave the emulator (RetroArch may require Esc twice).
 - For offline play after setup, choose Hotspot. This replaces the Wi-Fi connection and may share Ethernet. Scan the Wi-Fi QR first, stay connected without internet, press Esc and then choose Phone for the second QR. Choose Hotspot again to stop it. Requires NetworkManager privileges and an AP-capable radio. Use a trusted router if AP mode is unavailable.
 - The paired browser uses local HTTP and WebSocket on TCP 8787. The QR fragment contains a session secret. Anyone who sees it or observes unencrypted traffic could control the pad or upload files. Only use trusted networks. Never port-forward this service. Restart the console to rotate pairing. The Linux uinput interface is powerful and is granted to the active local seat. Keep untrusted applications off the Pi.
 - With internet, use Games on the phone or Free games on the Pi. Choose a game licensed for your use that has a downloadable ROM. Extract archives first. Use Games to transfer over local Wi-Fi (up to 2 GiB, 1 GiB must remain free), or Import from mounted storage. The receiver rejects duplicates and executable extensions, but cannot validate content. Use trusted sources. Games are stored in ~/Games. If a USB drive is not mounted, use a phone or mount it from the shell.

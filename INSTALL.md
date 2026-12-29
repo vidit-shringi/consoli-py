@@ -87,7 +87,11 @@ The managed RetroArch overlay and ES XML are in ~/.config/visute. EmulationStati
 
 ## Classic GTA setup
 
-**reVC** is an engine executable that runs the original Vice City data. **re3** plays the corresponding role for GTA III. Neither is a mission or an emulator core. VISUTE does not supply these executables or copyrighted game files.
+**reVC** is an engine executable that runs the original Vice City data. **re3** plays the corresponding role for GTA III. Neither is a mission or an emulator core. You must supply your own original game data. The framework includes no GTA game or engine binaries.
+
+On **ARM64**, press **C**, select a title with the arrows and press **A**. Select a separate source folder containing your classic files. After confirmation, VISUTE downloads the third-party binary and support archives from [Jai-JAP/RPi-GTA-re](https://github.com/Jai-JAP/RPi-GTA-re/tree/2aed01f80121b45e4521288d86d857a2707174a9), checks their pinned Git blob IDs and ARM executable header, then stages a copy under ~/roms/ports. Only continue if you trust the publisher. These checks do not certify that a binary is safe or compatible. The staged copy uses lowercase paths for assets. Name collisions stop installation and your original directory stays unchanged. Existing installations are not overwritten. Press Enter after installation to launch.
+
+For your own engine or a 32-bit OS, use manual installation.
 
 1. Connect your drive and press **C**. Switch titles with **←** or **→**.
 2. Press **Enter**. Pick the extracted classic game directory, one level above data and models. Keep audio, text, animations, engine support files and other game files together.
@@ -100,6 +104,8 @@ The managed RetroArch overlay and ES XML are in ~/.config/visute. EmulationStati
 | Vice City | data/gta_vc.dat and models/gta3.img | reVC | ~/roms/ports/gtavc |
 
 The importer checks markers and ARM ELF headers. It cannot verify the source of the binary, all game data or every engine-specific library. If the destination already contains game data, select that same directory to attach a missing engine. Back up incomplete folders before moving them aside. Old ~/Games/ViceCity installations are recognized. Missing asset paths appear on the setup screen. Check **D** and ~/.config/visute/last-port.log for additional details. A missing shared library requires a matching distribution package or compatible engine build. Avoid renaming unrelated libraries to satisfy a version check.
+
+For PSP editions, use **5 → GTA • PSP**. The default PPSSPP profile uses OpenGL at 1× on fresh setups. On Player 1's phone, choose PixelBoost → Enhanced HD for 2× internal resolution, then launch again. Try Original for 1× if performance falls. No specific frame rate is guaranteed.
 
 ## GBA
 
@@ -121,4 +127,4 @@ For content you have permission to download, open **E → Local file / ZIP / Tor
 
 The archive server may refuse a download or require a login. The transfer checks the size against the metadata and applies normal file checks. It does not verify torrent piece hashes or prove authenticity. A matching archive name alone does not establish its contents. Allow about 5 GiB free for a 1.8 GB ZIP with a PSP disc image. If the download fails, use a local copy of your own PSP game.
 
-A PC is optional for file transfer. On a trusted private network, press **P** and open the complete QR link in a browser, including its private fragment. Only one controller session can connect. Use Games → Import your own ROM or cover for an unpacked supported game up to 2 GiB. The connection uses local HTTP. Do not share the QR link. Use Red Blood on the Pi for ZIP and torrent files.
+A PC is optional for file transfer. On a trusted private network, press **P** and open the complete QR link in a browser, including its private fragment. Up to four controllers can connect. Use Games → Import your own ROM or cover for an unpacked supported game up to 2 GiB. The connection uses local HTTP. Do not share the QR link. Use Red Blood on the Pi for ZIP and torrent files.
