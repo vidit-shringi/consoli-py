@@ -81,5 +81,34 @@ The managed RetroArch overlay and ES XML are in ~/.config/visute. EmulationStati
 - **Mineclonia** is a free Luanti game. Select Mineclonia in Library to create a local world. Use the phone dual-stick layout with the supplied gptokeyb profile or use a keyboard and mouse. Use Luanti's Content browser if the package host is unavailable.
 - **PortMaster** and gptokeyb are installed per player in ~/.local/share/PortMaster. Runtime images go in libs. Handheld-specific launch scripts, mount permissions and firmware integrations may need adaptation on Pi OS. No broad passwordless sudo or automatic privileged mounts are configured.
 - **Minecraft** hooks look for an executable launch.sh in roms/ports/java-1.7.10, java-1.12.2 or bedrock-arm64. Supply a compatible launcher, account and licensed game. The wrapper exports VISUTE_EDITION and VISUTE_RUNTIME_DIR. It does not bypass sign-in or install proprietary assets.
-- **Classic GTA III and Vice City** require trusted compatible ARM64 re3 or reVC executables and original game folders in roms/ports/gta3 and roms/ports/gtavc respectively. Keep data, models, audio and other files together. Use C for the existing Vice City import option. No commercial game is supplied. A Windows installer is insufficient.
+- **Classic GTA III and Vice City** require trusted compatible ARM64 re3 or reVC executables and original game folders in roms/ports/gta3 and roms/ports/gtavc respectively. Keep data, models, audio and other files together. Use C to import either game. No commercial game is supplied. A Windows installer is insufficient.
 - **PSP** runs PSP editions such as Liberty City Stories, Vice City Stories and Brian Lara 2007 Pressure Play. Cricket 07 for PC/PS2 is not a PSP game. No GTA VI runtime is available for this Pi. M opens the optional Moonlight client for games that a separate compatible PC can actually run.
+
+
+## Classic GTA setup
+
+**reVC** is an engine executable that runs the original Vice City data. **re3** plays the corresponding role for GTA III. Neither is a mission or an emulator core. VISUTE does not supply these executables or copyrighted game files. If you only have a working Windows installation, streaming from that PC is the simpler route.
+
+1. Connect your drive and press **C**. Switch titles with **←** or **→**.
+2. Press **Enter**. Pick the extracted classic game directory, one level above data and models. Keep audio, text, animations, engine support files and other game files together.
+3. If the engine is missing, select your compatible Linux ARM executable in the second dialog. Use a trusted build matching the OS bitness. Windows EXEs, archives, the Definitive Edition and PSP games cannot serve as this engine.
+4. Confirm the local copy. Leave at least 1 GiB free. Press Enter again to launch.
+
+| Game | Required markers | Engine | New installation |
+| --- | --- | --- | --- |
+| GTA III | data/gta3.dat and models/gta3.img | re3 | ~/roms/ports/gta3 |
+| Vice City | data/gta_vc.dat and models/gta3.img | reVC | ~/roms/ports/gtavc |
+
+The importer checks markers and ARM ELF headers. It cannot verify the source of the binary, all game data or every engine-specific library. If the destination already contains game data, select that same directory to attach a missing engine. Back up incomplete folders before moving them aside. Old ~/Games/ViceCity installations are recognized. Missing asset paths appear on the setup screen. Check **D** and ~/.config/visute/last-port.log for additional details. A missing shared library requires a matching distribution package or compatible engine build. Avoid renaming unrelated libraries to satisfy a version check.
+
+## Streaming and GBA
+
+Setup tries the native moonlight-qt package from configured repositories and falls back to the Flathub client on ARM64. On your PC install [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/). Connect to the same private network and press **M** on the Pi. Select your PC, enter the PIN on that PC, then try 720p at 30 FPS. If the client is unavailable, retry **4 → A** or use the [upstream native installation guide](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-Raspberry-Pi-4). Stream quality depends on hardware decoding and network conditions.
+
+The GBA selection requests mGBA and the VBA-M libretro core on ARM64. Press **3 → J** to toggle the launcher preference. If the extra core is unavailable, mGBA stays usable.
+
+## Green Emerald
+
+Press **E**, then **1–4** for a single source. The text reader extracts permitted anchor labels from a fixed HTTPS page. It does not follow remote links or redirects, load external resources, run JavaScript, store cookies or write browser history. Some sites can refuse requests, require scripts or return unrelated text. The source sees your IP and can log requests. DNS, network and OS logs are outside the reader. This is not an anonymity service.
+
+VisualBoyAdvance.org, ROMSGames and Push Square are third-party references. The VBA-M project is listed separately. A listing does not establish distribution rights. Press **B** for homebrew downloads from the fixed Libretro and GBAdev catalog. Games remain on disk. Press **I** from Home to import your own supported games.

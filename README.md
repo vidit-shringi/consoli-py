@@ -4,7 +4,24 @@
 
 Developer preview based on Raspberry Pi OS Lite (Trixie). Primary target Raspberry Pi 4B 8 GB with HDMI, keyboard and networking. No physical board validation yet. The first release has local imports only. Later images include the Games button on the paired phone. No proprietary ROMs, firmware for emulated consoles or BIOS downloads are supplied.
 
-## Glass console · Preview 10 and later
+## Obsidian · Preview 11
+
+![VISUTE Home captured on a virtual display](https://github.com/vidit-shringi/consoli-py/releases/latest/download/VISUTE-Home.png)
+
+Press **U** from Home on Preview 10. On older supported versions press **4 → U**. Keep the Pi online for downloads. The pre-rendered glass V is cached for the TV screen.
+
+| Key | Action |
+| --- | --- |
+| C then ← or → | Choose classic GTA III or Vice City. Press Enter to select your data folder and supply the trusted ARM engine if needed. |
+| M | Launch Moonlight Qt. Pair with Sunshine on a gaming PC. |
+| E | Open Green Emerald, a restricted text reader. Select a source to request its titles. |
+| B | Install from the curated homebrew list. Page Down shows more GBA titles. |
+| 3 then J | Switch between mGBA and VBA-M when installed. |
+| D | Check packages, game files and GPU status. |
+
+[Local GTA requirements, setup and troubleshooting](INSTALL.md#classic-gta-setup)
+
+## Installer
 
 [Install and build guide](INSTALL.md) · [Bash installer](install-games.sh) · [Manifest](games.json) · [pi-gen stage](pi-gen-stage.sh) · [Home screen capture](https://github.com/vidit-shringi/consoli-py/releases/latest/download/VISUTE-Home.png)
 
@@ -16,7 +33,7 @@ ROM directories under ~/roms are scanned alongside ~/Games. Launch Mineclonia, P
 
 Press **4** or **B** to see usable, used and free GiB on the filesystem containing ~/Games. Usable means space already used plus space available to the current account. System files count towards used space. The phone shows a snapshot when opening Games and after a transfer. The demo cannot read a Pi.
 
-Press **C** on Home for the experimental GTA Vice City launcher. No game, engine or license is included. Use a trusted, self-contained ARM Linux reVC build matching your OS bitness, prepared with your own original classic Vice City files. A Windows EXE, a PSP image or the Definitive Edition cannot be used here. From a mounted USB drive or another local folder select the directory containing reVC, data/gta_vc.dat, models/gta3.img and the rest of your game files. Use Enter and confirm the size. The launcher checks basic architecture and file markers, rejects links, keeps 1 GiB free and stages a fresh copy in ~/Games/ViceCity. Enter again to run as your own user. These checks cannot establish trust, completeness, external library compatibility or frame rate. No physical Pi validation yet. Use M for streaming if you only have the PC edition.
+Preview 11 can still launch a prepared ~/Games/ViceCity folder. Keep a backup before moving game files.
 
 On your paired phone choose **Layout → GTA • Dual sticks** in landscape. The left stick moves or steers and the right stick is for the camera. Digital LT/RT send full trigger values. L/R are shoulders. L3/R3 are separate buttons. The face buttons use Xbox positions in this mode. Select gamepad in the game and bind actions if necessary. Switch back to Pro for retro games. Save before Exit.
 
@@ -26,7 +43,7 @@ Save your progress in-game first. Tap **⌂ Exit** on the paired gamepad and con
 
 Press **B** and **Page Down** for nine more GBA games. These download on demand from [Homebrew Hub](https://github.com/gbadev-org/games/tree/5959586dbc2faf0e4e60351bc5761242ebccae2d/entries). Each developer retains their own license. No commercial game downloads are included. Press I to import your own supported game files.
 
-For PC streaming, install [Moonlight Qt for Raspberry Pi](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-Raspberry-Pi-4) separately. Set up [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/) on a PC capable of playing your games. Keep both devices on the same private network. Press **M** on Home, choose your computer and enter the pairing PIN in Sunshine on the PC. Choose Desktop or an app. Try 720p and 30 FPS. Phone Exit sends Ctrl+Alt+Shift+Q to disconnect the stream. Close the Moonlight window on the Pi with Alt+F4 to return Home. The PC runs the games and may keep them running after disconnect. Gamepad mapping and hardware decoding are unverified.
+Preview 11 attempts Moonlight Qt installation on ARM64. For manual setup see [Moonlight Qt for Raspberry Pi](https://github.com/moonlight-stream/moonlight-docs/wiki/Installing-Moonlight-Qt-on-Raspberry-Pi-4). Set up [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/) on a PC capable of playing your games. Keep both devices on the same private network. Press **M** on Home, choose your computer and enter the pairing PIN in Sunshine on the PC. Choose Desktop or an app. Try 720p and 30 FPS. Phone Exit sends Ctrl+Alt+Shift+Q to disconnect the stream. Close the Moonlight window on the Pi with Alt+F4 to return Home. The PC runs the games and may keep them running after disconnect. Gamepad mapping and hardware decoding are unverified.
 
 ## Framework updates
 
