@@ -4,6 +4,7 @@ from urllib.parse import urljoin,urlsplit
 import urllib.request as web
 import re,queue,threading
 import tkinter as tk
+import webseed
 
 SITES={
  'VisualBoyAdvance': 'https://visualboyadvance.org/gba-roms/',
@@ -136,14 +137,21 @@ def install(src,name,games,length,notify,stop):
         return 'Installed  /  '+name+'    •    Esc then L to play'
 
 def transfer(source,games,notify,stop):
+    expected=None
     if isinstance(source,Path):
-        with source.open('rb') as f:return install(f,source.name,games,source.stat().st_size,notify,stop)
+        if source.suffix.lower()=='.torrent':
+            source=webseed.source(source,(*FORMATS,'.zip'))
+        else:
+            with source.open('rb') as f:return install(f,source.name,games,source.stat().st_size,notify,stop)
+    if isinstance(source,tuple):source,expected=source
     name=check_url(source)
+    from_archive=urlsplit(source).netloc=='archive.org' and urlsplit(source).path.startswith('/download/')
     req=web.Request(source,headers={'User-Agent':'RedBlood/1.0','DNT':'1','Sec-GPC':'1'})
-    with web.build_opener(NoRedirect).open(req,timeout=18) as response:
-        if response.status!=200 or response.geturl()!=source:raise ValueError('Use the direct file link.')
+    with web.build_opener(webseed.ArchiveOnly if from_archive else NoRedirect).open(req,timeout=18) as response:
+        if response.status!=200 or (not from_archive and response.geturl()!=source):raise ValueError('Use the direct file link.')
         length=response.headers.get('Content-Length')
-        return install(response,name,games,int(length) if length else None,notify,stop)
+        if expected and length and int(length)!=expected:raise ValueError('Archive size does not match the torrent.')
+        return install(response,name,games,expected or (int(length) if length else None),notify,stop)
 
 def open_reader(root,downloads,games,refresh):
     win=tk.Toplevel(root);win.title('Red Blood')
@@ -159,7 +167,7 @@ def open_reader(root,downloads,games,refresh):
     def button(w,t,fn,primary=False):
         tk.Button(w,text=t,command=fn,bg=red if primary else '#361922',fg='white',font=font,bd=0,padx=10,pady=8).pack(side='left',padx=3)
     label('◆    RED BLOOD      /      VISUTE     +     LOCAL GAMES',red)
-    label('Install from a trusted HTTPS file link or choose a game from USB.')
+    label('Install from a trusted HTTPS file link or select a local game, ZIP or Archive torrent.')
     field=row()
     url=tk.Entry(field,font=font,bg='#27171c',fg=light,insertbackground=red,bd=0,exportselection=False)
     url.pack(fill='x',expand=True,side='left',ipady=10,padx=4)
@@ -184,9 +192,14 @@ def open_reader(root,downloads,games,refresh):
         nonlocal token,busy
         if busy:return
         if local:
-            path=filedialog.askopenfilename(parent=win,title='Select a game or single-game ZIP')
+            path=filedialog.askopenfilename(parent=win,title='Select a game, ZIP or Internet Archive torrent')
             if not path:return
             source=Path(path);who=source.name
+            if source.suffix.lower()=='.torrent':
+                try:
+                    source=webseed.source(source,(*FORMATS,'.zip'))
+                    who='Download via archive.org HTTPS only. No peers.\n'+check_url(source[0])+f' ({source[1]/MIB:.1f} MiB)'
+                except (ValueError,OSError) as e:return title.config(text=str(e))
         else:
             source=url.get().strip()
             try:who=urlsplit(source).hostname+'  /  '+check_url(source)
@@ -220,7 +233,7 @@ def open_reader(root,downloads,games,refresh):
         win.destroy()
         if store:downloads()
     button(field,'Install',start,True)
-    button(actions,'Local file / ZIP',lambda:start(True));button(actions,'Free games',lambda:close(True))
+    button(actions,'Local file / ZIP / Torrent',lambda:start(True));button(actions,'Free games',lambda:close(True))
     button(actions,'Cancel / Close',close)
     for n,site in enumerate(SITES,1):
         button(sites,str(n)+'  '+site,lambda s=site:load(s))

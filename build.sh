@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 bash -n setup.sh
-python3 -m py_compile console.py ui.py catalog.py pixelboost.py gaming.py glass.py city.py redblood.py
+python3 -m py_compile console.py ui.py catalog.py pixelboost.py gaming.py glass.py city.py redblood.py webseed.py
 grep -q "Arcade Pro" pad.html
 test -s drift.webp && test -s systems.webp
 arch=${1:-arm64}
